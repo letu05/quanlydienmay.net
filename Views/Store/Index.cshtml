@@ -1,0 +1,101 @@
+@model IEnumerable<ProductViewModel>
+@{
+    ViewData["Title"] = "Cửa hàng điện máy";
+}
+
+<!-- Hero -->
+<div style="text-align:center; padding:40px 0 32px; margin-bottom:8px;">
+    <div style="font-size:13px; color:var(--muted); margin-bottom:8px; letter-spacing:1px; text-transform:uppercase;">⚡ ĐiệnMáy Pro</div>
+    <h1 style="font-size:32px; font-weight:800; color:var(--text); margin-bottom:8px;">Điện máy chất lượng cao</h1>
+    <p style="color:var(--muted); font-size:15px;">Hàng chính hãng, giá tốt nhất thị trường</p>
+</div>
+
+<!-- Search & Filter -->
+<form method="get" style="display:flex; gap:10px; margin-bottom:24px; flex-wrap:wrap;">
+    <div class="search-input" style="flex:1; min-width:250px;">
+        <span class="search-icon">🔍</span>
+        <input type="text" name="search" value="@ViewBag.SearchTerm" class="form-control" style="padding:10px 12px 10px 34px;" placeholder="Tìm kiếm sản phẩm..." />
+    </div>
+    <div class="filter-tabs">
+        @foreach (var cat in (List<string>)ViewBag.Categories)
+        {
+            <a href="?category=@cat&search=@ViewBag.SearchTerm"
+               class="filter-tab @((string)ViewBag.Category == cat ? "active" : "")">@cat</a>
+        }
+    </div>
+    <button type="submit" class="btn btn-primary">Tìm kiếm</button>
+</form>
+
+<!-- Product Grid -->
+@if (!Model.Any())
+{
+    <div style="text-align:center; padding:60px; color:var(--muted);">
+        <div style="font-size:48px; margin-bottom:12px;">🔍</div>
+        <div style="font-size:16px;">Không tìm thấy sản phẩm nào</div>
+    </div>
+}
+else
+{
+    <div class="product-grid">
+        @foreach (var p in Model)
+        {
+            <div class="product-card">
+                <a asp-action="Detail" asp-route-id="@p.Id" style="display:block;">
+                    @if (!string.IsNullOrEmpty(p.ImageUrl))
+                    {
+                        <img src="@p.ImageUrl" class="product-img" alt="@p.Name" loading="lazy" />
+                    }
+                    else
+                    {
+                        <div class="product-img-placeholder">📦</div>
+                    }
+                </a>
+                <div class="product-body">
+                    <div class="product-category">@p.Category</div>
+                    <a asp-action="Detail" asp-route-id="@p.Id">
+                        <div class="product-name">@p.Name</div>
+                    </a>
+                    @if (p.IsFeatured)
+                    {
+                        <div class="featured-badge">⭐ Nổi bật</div>
+                    }
+                    <div class="product-price-row">
+                        <span class="product-price">@p.Price.ToString("N0")₫</span>
+                        @if (p.OriginalPrice.HasValue)
+                        {
+                            <span class="product-original">@p.OriginalPrice.Value.ToString("N0")₫</span>
+                            <span class="badge badge-cancelled" style="font-size:10px; padding:1px 6px;">
+                                -@(((int)((1 - (double)p.Price / (double)p.OriginalPrice.Value) * 100)))%
+                            </span>
+                        }
+                    </div>
+                    <div class="product-meta">
+                        <span class="product-rating">⭐ @p.Rating</span>
+                        <span>Đã bán: @p.Sold</span>
+                        @if (p.Stock < 5 && p.Stock > 0)
+                        {
+                            <span style="color:var(--warning);">Còn @p.Stock</span>
+                        }
+                    </div>
+                    <div class="product-footer">
+                        @if (p.Stock > 0)
+                        {
+                            <form asp-action="AddToCart" method="post">
+                                @Html.AntiForgeryToken()
+                                <input type="hidden" name="productId" value="@p.Id" />
+                                <input type="hidden" name="qty" value="1" />
+                                <button type="submit" class="btn btn-primary w-100" style="justify-content:center;">
+                                    🛒 Thêm vào giỏ
+                                </button>
+                            </form>
+                        }
+                        else
+                        {
+                            <div class="out-of-stock" style="text-align:center; padding:9px;">Hết hàng</div>
+                        }
+                    </div>
+                </div>
+            </div>
+        }
+    </div>
+}

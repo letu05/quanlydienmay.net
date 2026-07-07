@@ -1,0 +1,29 @@
+@{
+    ViewData["Title"] = "Đặt hàng thành công";
+}
+
+<div style="max-width:500px; margin:60px auto; text-align:center;">
+    <div style="width:80px; height:80px; background:rgba(63,185,80,0.15); border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:40px; margin:0 auto 24px; border:2px solid var(--success);">
+        ✅
+    </div>
+    <h1 style="font-size:24px; font-weight:700; color:var(--text); margin-bottom:8px;">Đặt hàng thành công!</h1>
+    <p style="color:var(--muted); margin-bottom:24px;">Cảm ơn bạn đã mua sắm tại ĐiệnMáy Pro</p>
+
+    @if (ViewBag.OrderId != null)
+    {
+        <div style="background:var(--bg2); border:1px solid var(--border); border-radius:12px; padding:20px; margin-bottom:24px;">
+            <div style="font-size:12px; color:var(--muted); margin-bottom:4px;">Mã đơn hàng</div>
+            <div style="font-size:22px; font-weight:800; color:var(--primary);">@ViewBag.OrderId</div>
+            @if (ViewBag.OrderTotal != null)
+            {
+                var total = decimal.Parse(ViewBag.OrderTotal.ToString()!);
+                <div style="font-size:14px; color:var(--muted); margin-top:8px;">Tổng tiền: <strong style="color:var(--text);">@total.ToString("N0")₫</strong></div>
+            }
+        </div>
+    }
+
+    <div style="display:flex; gap:10px; justify-content:center;">
+        <a asp-action="MyOrders" class="btn btn-outline">Xem đơn của tôi</a>
+        <a asp-action="Index" class="btn btn-primary">Tiếp tục mua hàng</a>
+    </div>
+</div>

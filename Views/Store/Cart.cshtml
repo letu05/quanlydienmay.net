@@ -1,0 +1,89 @@
+@model IEnumerable<OrderItemViewModel>
+@{
+    ViewData["Title"] = "Giỏ hàng";
+    var total = (decimal)ViewBag.Total;
+    var items = Model.ToList();
+}
+
+<div style="max-width:800px; margin:0 auto;">
+    <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:24px;">
+        <h1 style="font-size:22px; font-weight:700;">🛒 Giỏ hàng (@items.Count sản phẩm)</h1>
+        <a asp-action="Index" class="btn btn-outline btn-sm">← Tiếp tục mua</a>
+    </div>
+
+    @if (!items.Any())
+    {
+        <div style="text-align:center; padding:60px; background:var(--bg2); border-radius:16px; border:1px solid var(--border);">
+            <div style="font-size:56px; margin-bottom:16px;">🛒</div>
+            <div style="font-size:18px; font-weight:600; color:var(--text); margin-bottom:8px;">Giỏ hàng trống</div>
+            <p style="color:var(--muted); margin-bottom:24px;">Hãy thêm sản phẩm vào giỏ hàng của bạn</p>
+            <a asp-action="Index" class="btn btn-primary">Khám phá sản phẩm</a>
+        </div>
+    }
+    else
+    {
+        <div class="card" style="margin-bottom:20px;">
+            <div style="padding:16px 20px;">
+                @foreach (var item in items)
+                {
+                    <div class="cart-item">
+                        @if (!string.IsNullOrEmpty(item.ProductImage))
+                        {
+                            <img src="@item.ProductImage" class="cart-item-img" alt="@item.ProductName" />
+                        }
+                        else
+                        {
+                            <div class="cart-item-img" style="display:flex;align-items:center;justify-content:center;font-size:28px;">📦</div>
+                        }
+                        <div class="cart-item-info">
+                            <div class="cart-item-name">@item.ProductName</div>
+                            <div class="cart-item-price">@item.UnitPrice.ToString("N0")₫ / cái</div>
+                        </div>
+                        <div class="qty-control">
+                            <form asp-action="UpdateCart" method="post">
+                                @Html.AntiForgeryToken()
+                                <input type="hidden" name="productId" value="@item.ProductId" />
+                                <input type="hidden" name="qty" value="@(item.Quantity - 1)" />
+                                <button type="submit" class="qty-btn">−</button>
+                            </form>
+                            <span style="min-width:28px; text-align:center; font-weight:600;">@item.Quantity</span>
+                            <form asp-action="UpdateCart" method="post">
+                                @Html.AntiForgeryToken()
+                                <input type="hidden" name="productId" value="@item.ProductId" />
+                                <input type="hidden" name="qty" value="@(item.Quantity + 1)" />
+                                <button type="submit" class="qty-btn">+</button>
+                            </form>
+                        </div>
+                        <div style="font-weight:700; color:var(--primary); min-width:100px; text-align:right;">@item.Subtotal.ToString("N0")₫</div>
+                        <form asp-action="RemoveFromCart" method="post">
+                            @Html.AntiForgeryToken()
+                            <input type="hidden" name="productId" value="@item.ProductId" />
+                            <button type="submit" class="btn btn-danger btn-sm btn-icon" title="Xóa">🗑️</button>
+                        </form>
+                    </div>
+                }
+            </div>
+        </div>
+
+        <div style="display:flex; justify-content:flex-end;">
+            <div class="card" style="width:320px; padding:20px;">
+                <div style="font-size:15px; font-weight:600; margin-bottom:16px;">Tóm tắt đơn hàng</div>
+                @foreach (var item in items)
+                {
+                    <div style="display:flex; justify-content:space-between; font-size:12.5px; color:var(--muted); margin-bottom:6px;">
+                        <span>@item.ProductName × @item.Quantity</span>
+                        <span>@item.Subtotal.ToString("N0")₫</span>
+                    </div>
+                }
+                <div style="border-top:1px solid var(--border); margin:14px 0;"></div>
+                <div style="display:flex; justify-content:space-between; font-size:18px; font-weight:700; color:var(--primary); margin-bottom:16px;">
+                    <span>Tổng cộng</span>
+                    <span>@total.ToString("N0")₫</span>
+                </div>
+                <a asp-action="Checkout" class="btn btn-primary w-100" style="justify-content:center; padding:12px;">
+                    Đặt hàng ngay →
+                </a>
+            </div>
+        </div>
+    }
+</div>

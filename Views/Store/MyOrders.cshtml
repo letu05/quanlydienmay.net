@@ -1,0 +1,67 @@
+@model IEnumerable<OrderViewModel>
+@{
+    ViewData["Title"] = "Đơn hàng của tôi";
+}
+
+<div style="margin-bottom:24px;">
+    <h1 style="font-size:22px; font-weight:700;">📋 Đơn hàng của tôi</h1>
+    <p style="color:var(--muted); font-size:13px; margin-top:4px;">@Model.Count() đơn hàng</p>
+</div>
+
+@if (!Model.Any())
+{
+    <div style="text-align:center; padding:60px; background:var(--bg2); border-radius:16px; border:1px solid var(--border);">
+        <div style="font-size:48px; margin-bottom:12px;">📦</div>
+        <div style="font-size:16px; font-weight:600; color:var(--text); margin-bottom:8px;">Chưa có đơn hàng nào</div>
+        <a asp-action="Index" class="btn btn-primary" style="margin-top:12px;">Mua sắm ngay</a>
+    </div>
+}
+else
+{
+    <div style="display:flex; flex-direction:column; gap:16px;">
+        @foreach (var o in Model)
+        {
+            <div class="card">
+                <div style="padding:16px 20px; display:flex; align-items:center; justify-content:space-between; border-bottom:1px solid var(--border);">
+                    <div>
+                        <span class="fw-600" style="color:var(--primary);">@o.Id</span>
+                        <span style="color:var(--muted); font-size:12px; margin-left:12px;">@o.OrderDate.ToString("dd/MM/yyyy HH:mm")</span>
+                    </div>
+                    <span class="badge badge-@o.Status">
+                        @(o.Status switch {
+                            "pending"   => "⏳ Chờ xác nhận",
+                            "confirmed" => "✓ Đã xác nhận",
+                            "shipping"  => "🚚 Đang giao",
+                            "done"      => "✅ Hoàn thành",
+                            "cancelled" => "✗ Đã hủy",
+                            _ => o.Status
+                        })
+                    </span>
+                </div>
+                <div style="padding:16px 20px;">
+                    @foreach (var item in o.Items.Take(3))
+                    {
+                        <div style="display:flex; gap:10px; align-items:center; margin-bottom:8px;">
+                            @if (!string.IsNullOrEmpty(item.ProductImage))
+                            {
+                                <img src="@item.ProductImage" style="width:40px;height:40px;border-radius:6px;object-fit:cover;" />
+                            }
+                            <div style="flex:1; min-width:0;">
+                                <div style="font-size:13px; font-weight:500; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">@item.ProductName</div>
+                                <div style="font-size:11px; color:var(--muted);">@item.UnitPrice.ToString("N0")₫ × @item.Quantity</div>
+                            </div>
+                        </div>
+                    }
+                    @if (o.Items.Count > 3)
+                    {
+                        <div style="font-size:12px; color:var(--muted);">+@(o.Items.Count - 3) sản phẩm khác...</div>
+                    }
+                    <div style="display:flex; justify-content:space-between; align-items:center; margin-top:12px; padding-top:12px; border-top:1px solid var(--border);">
+                        <div style="font-size:15px; font-weight:700; color:var(--primary);">@o.Total.ToString("N0")₫</div>
+                        <div style="font-size:12px; color:var(--muted);">@o.Address</div>
+                    </div>
+                </div>
+            </div>
+        }
+    </div>
+}

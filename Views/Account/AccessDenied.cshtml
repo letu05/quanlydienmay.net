@@ -1,0 +1,13 @@
+@{
+    ViewData["Title"] = "Không có quyền";
+    Layout = "_Layout";
+}
+
+<div class="auth-page">
+    <div class="auth-card" style="text-align:center;">
+        <div style="font-size:60px; margin-bottom:16px;">🚫</div>
+        <h2 style="color:var(--danger); margin-bottom:8px;">Truy cập bị từ chối</h2>
+        <p style="color:var(--muted); margin-bottom:24px;">Bạn không có quyền truy cập trang này.</p>
+        <a asp-controller="Account" asp-action="Login" class="btn btn-primary">Quay lại đăng nhập</a>
+    </div>
+</div>

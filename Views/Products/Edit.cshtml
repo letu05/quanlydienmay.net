@@ -1,0 +1,73 @@
+@model ProductViewModel
+@{
+    ViewData["Title"] = "Sửa sản phẩm";
+}
+
+<div style="max-width:700px; margin:0 auto;">
+    <div class="card">
+        <div class="card-header">
+            <span class="card-title">✏️ Sửa sản phẩm</span>
+            <a asp-action="Index" class="btn btn-outline btn-sm">← Quay lại</a>
+        </div>
+        <div class="card-body">
+            <form asp-action="Edit" asp-route-id="@Model.Id" method="post">
+                @Html.AntiForgeryToken()
+                <div asp-validation-summary="ModelOnly" class="alert alert-error alert-block mb-16" style="display:@(ViewContext.ModelState.IsValid ? "none" : "flex")"></div>
+
+                <div class="form-grid">
+                    <div class="col-span-2 form-group">
+                        <label class="form-label">Tên sản phẩm *</label>
+                        <input asp-for="Name" class="form-control" />
+                        <span asp-validation-for="Name" class="validation-error"></span>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Mã SKU *</label>
+                        <input asp-for="Sku" class="form-control" />
+                        <span asp-validation-for="Sku" class="validation-error"></span>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Danh mục</label>
+                        <select asp-for="Category" class="form-control">
+                            @foreach (var cat in (List<string>)ViewBag.Categories)
+                            {
+                                <option>@cat</option>
+                            }
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Giá bán (₫) *</label>
+                        <input asp-for="Price" class="form-control" type="number" min="0" />
+                        <span asp-validation-for="Price" class="validation-error"></span>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Giá gốc (₫)</label>
+                        <input asp-for="OriginalPrice" class="form-control" type="number" min="0" />
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">Tồn kho *</label>
+                        <input asp-for="Stock" class="form-control" type="number" min="0" />
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">URL hình ảnh</label>
+                        <input asp-for="ImageUrl" class="form-control" />
+                    </div>
+                    <div class="col-span-2 form-group">
+                        <label class="form-label">Mô tả sản phẩm</label>
+                        <textarea asp-for="Description" class="form-control" rows="3"></textarea>
+                    </div>
+                    <div class="col-span-2 form-group">
+                        <label class="form-check">
+                            <input asp-for="IsFeatured" class="form-check-input" type="checkbox" />
+                            <span class="form-check-label">⭐ Sản phẩm nổi bật</span>
+                        </label>
+                    </div>
+                </div>
+
+                <div style="display:flex; gap:12px; margin-top:8px;">
+                    <a asp-action="Index" class="btn btn-outline" style="flex:1; justify-content:center;">Hủy</a>
+                    <button type="submit" class="btn btn-primary" style="flex:1; justify-content:center;">Lưu thay đổi</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>

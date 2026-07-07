@@ -1,0 +1,105 @@
+@model OrderViewModel
+@{
+    ViewData["Title"] = "Chi tiết đơn hàng";
+    var statusOptions = new[] {
+        ("pending",   "⏳ Chờ xác nhận"),
+        ("confirmed", "✓ Đã xác nhận"),
+        ("shipping",  "🚚 Đang giao"),
+        ("done",      "✅ Hoàn thành"),
+        ("cancelled", "✗ Đã hủy"),
+    };
+}
+
+<div style="max-width:800px;">
+    <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:20px;">
+        <div>
+            <div style="font-size:20px; font-weight:700; color:var(--text);">Đơn hàng #@Model.Id</div>
+            <div style="font-size:13px; color:var(--muted);">@Model.OrderDate.ToString("dd/MM/yyyy HH:mm")</div>
+        </div>
+        <a asp-action="Index" class="btn btn-outline btn-sm">← Quay lại</a>
+    </div>
+
+    @if (TempData["Success"] != null)
+    {
+        <div class="alert alert-success alert-block mb-16">✓ @TempData["Success"]</div>
+    }
+
+    <div style="display:grid; grid-template-columns:1fr 1fr; gap:16px; margin-bottom:20px;">
+        <!-- Thông tin khách -->
+        <div class="card">
+            <div class="card-header"><span class="card-title">👤 Thông tin khách hàng</span></div>
+            <div class="card-body" style="display:flex; flex-direction:column; gap:10px;">
+                <div><span style="color:var(--muted); font-size:12px;">Tên khách hàng</span><div style="font-weight:600; color:var(--text);">@Model.CustomerName</div></div>
+                <div><span style="color:var(--muted); font-size:12px;">Điện thoại</span><div style="color:var(--text2);">@Model.Phone</div></div>
+                <div><span style="color:var(--muted); font-size:12px;">Địa chỉ</span><div style="color:var(--text2);">@Model.Address</div></div>
+                @if (!string.IsNullOrEmpty(Model.UserName))
+                {
+                    <div><span style="color:var(--muted); font-size:12px;">Tài khoản</span><div style="color:var(--primary);">@Model.UserName</div></div>
+                }
+            </div>
+        </div>
+
+        <!-- Trạng thái -->
+        <div class="card">
+            <div class="card-header"><span class="card-title">📋 Trạng thái đơn hàng</span></div>
+            <div class="card-body">
+                <div style="margin-bottom:12px;">
+                    <span class="badge badge-@Model.Status" style="font-size:13px; padding:6px 14px;">
+                        @(Model.Status switch {
+                            "pending"   => "⏳ Chờ xác nhận",
+                            "confirmed" => "✓ Đã xác nhận",
+                            "shipping"  => "🚚 Đang giao",
+                            "done"      => "✅ Hoàn thành",
+                            "cancelled" => "✗ Đã hủy",
+                            _ => Model.Status
+                        })
+                    </span>
+                </div>
+                <form asp-action="UpdateStatus" method="post">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="id" value="@Model.Id" />
+                    <select name="status" class="form-control" style="margin-bottom:10px;">
+                        @foreach (var s in statusOptions)
+                        {
+                            if (Model.Status == s.Item1)
+                            {
+                                <option value="@s.Item1" selected>@s.Item2</option>
+                            }
+                            else
+                            {
+                                <option value="@s.Item1">@s.Item2</option>
+                            }
+                        }
+                    </select>
+                    <button type="submit" class="btn btn-primary w-100" style="justify-content:center;">Cập nhật trạng thái</button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Chi tiết sản phẩm -->
+    <div class="card">
+        <div class="card-header"><span class="card-title">📦 Sản phẩm đặt mua</span></div>
+        <div style="padding:16px; display:flex; flex-direction:column; gap:12px;">
+            @foreach (var item in Model.Items)
+            {
+                <div style="display:flex; align-items:center; gap:14px; padding:12px; background:var(--bg3); border-radius:10px;">
+                    @if (!string.IsNullOrEmpty(item.ProductImage))
+                    {
+                        <img src="@item.ProductImage" style="width:56px;height:56px;border-radius:8px;object-fit:cover;" />
+                    }
+                    <div style="flex:1;">
+                        <div style="font-weight:600; color:var(--text);">@item.ProductName</div>
+                        <div style="font-size:12px; color:var(--muted);">@item.UnitPrice.ToString("N0")₫ × @item.Quantity</div>
+                    </div>
+                    <div style="font-weight:700; color:var(--primary);">@item.Subtotal.ToString("N0")₫</div>
+                </div>
+            }
+            <div style="display:flex; justify-content:flex-end; padding-top:12px; border-top:1px solid var(--border);">
+                <div style="font-size:18px; font-weight:700; color:var(--primary);">
+                    Tổng cộng: @Model.Total.ToString("N0")₫
+                </div>
+            </div>
+        </div>
+    </div>
+</div>

@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] – ĐiệnMáy Pro</title>
+    <meta name="description" content="Hệ thống quản lý cửa hàng điện máy chuyên nghiệp" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+</head>
+<body>
+    @{
+        var isAdmin = User.IsInRole("admin");
+        var isStaff = User.IsInRole("staff");
+        var isCustomer = User.IsInRole("customer");
+        var isAuth = User.Identity?.IsAuthenticated == true;
+        var userName = User.Identity?.Name ?? "";
+        var avatar = User.FindFirst("Avatar")?.Value ?? (userName.Length > 0 ? userName[0].ToString().ToUpper() : "U");
+        var role = User.FindFirst(System.Security.Claims.ClaimTypes.Role)?.Value ?? "";
+    }
+
+    @if (isAuth && (isAdmin || isStaff))
+    {
+        <!-- Admin/Staff Sidebar Layout -->
+        <div class="app-layout">
+            <aside class="sidebar">
+                <div class="sidebar-header">
+                    <div class="logo-icon">⚡</div>
+                    <div class="logo-text">
+                        <span class="logo-name">ĐiệnMáy Pro</span>
+                        <span class="logo-sub">Quản lý hệ thống</span>
+                    </div>
+                </div>
+
+                <nav class="sidebar-nav">
+                    <div class="nav-group">
+                        <span class="nav-label">Tổng quan</span>
+                        <a asp-controller="Home" asp-action="Index" class="nav-item @(ViewContext.RouteData.Values["controller"]?.ToString() == "Home" ? "active" : "")">
+                            <span class="nav-icon">📊</span> Dashboard
+                        </a>
+                    </div>
+                    <div class="nav-group">
+                        <span class="nav-label">Quản lý</span>
+                        <a asp-controller="Products" asp-action="Index" class="nav-item @(ViewContext.RouteData.Values["controller"]?.ToString() == "Products" ? "active" : "")">
+                            <span class="nav-icon">📦</span> Sản phẩm
+                        </a>
+                        <a asp-controller="Orders" asp-action="Index" class="nav-item @(ViewContext.RouteData.Values["controller"]?.ToString() == "Orders" ? "active" : "")">
+                            <span class="nav-icon">🛒</span> Đơn hàng
+                        </a>
+                        @if (isAdmin)
+                        {
+                            <a asp-controller="Users" asp-action="Index" class="nav-item @(ViewContext.RouteData.Values["controller"]?.ToString() == "Users" ? "active" : "")">
+                                <span class="nav-icon">👥</span> Người dùng
+                            </a>
+                        }
+                    </div>
+                </nav>
+
+                <div class="sidebar-footer">
+                    <div class="user-info">
+                        <div class="user-avatar">@avatar</div>
+                        <div class="user-details">
+                            <div class="user-name">@userName</div>
+                            <div class="user-role">@(role == "admin" ? "Quản trị viên" : "Nhân viên")</div>
+                        </div>
+                    </div>
+                    <form asp-controller="Account" asp-action="Logout" method="post">
+                        @Html.AntiForgeryToken()
+                        <button type="submit" class="btn-logout" title="Đăng xuất">⏏</button>
+                    </form>
+                </div>
+            </aside>
+
+            <main class="main-content">
+                <div class="top-bar">
+                    <div class="page-title">@ViewData["Title"]</div>
+                    <div class="top-actions">
+                        @if (TempData["Success"] != null)
+                        {
+                            <div class="alert alert-success">✓ @TempData["Success"]</div>
+                        }
+                        @if (TempData["Error"] != null)
+                        {
+                            <div class="alert alert-error">✗ @TempData["Error"]</div>
+                        }
+                    </div>
+                </div>
+                <div class="content-area">
+                    @RenderBody()
+                </div>
+            </main>
+        </div>
+    }
+    else if (isAuth && isCustomer)
+    {
+        <!-- Customer Store Layout -->
+        <div class="store-layout">
+            <header class="store-header">
+                <div class="header-inner">
+                    <a asp-controller="Store" asp-action="Index" class="store-logo">
+                        <span>⚡</span> ĐiệnMáy Pro
+                    </a>
+                    <nav class="store-nav">
+                        <a asp-controller="Store" asp-action="Index" class="store-nav-link">Cửa hàng</a>
+                        <a asp-controller="Store" asp-action="MyOrders" class="store-nav-link">Đơn của tôi</a>
+                    </nav>
+                    <div class="header-right">
+                        @if (TempData["Success"] != null)
+                        {
+                            <div class="alert alert-success small">@TempData["Success"]</div>
+                        }
+                        <a asp-controller="Store" asp-action="Cart" class="cart-btn">
+                            🛒 <span id="cart-count">@ViewBag.CartCount</span>
+                        </a>
+                        <div class="user-dropdown">
+                            <div class="user-avatar small">@avatar</div>
+                            <span class="user-name-sm">@userName</span>
+                            <form asp-controller="Account" asp-action="Logout" method="post" style="display:inline">
+                                @Html.AntiForgeryToken()
+                                <button type="submit" class="btn-logout-sm">Đăng xuất</button>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+            </header>
+            <main class="store-main">
+                @RenderBody()
+            </main>
+            <footer class="store-footer">
+                <div>© 2024 ĐiệnMáy Pro – Hệ thống quản lý điện máy</div>
+            </footer>
+        </div>
+    }
+    else
+    {
+        @RenderBody()
+    }
+
+    <script src="~/js/site.js" asp-append-version="true"></script>
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

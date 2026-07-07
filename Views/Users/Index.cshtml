@@ -1,0 +1,117 @@
+@model UserListViewModel
+@{
+    ViewData["Title"] = "Người dùng";
+}
+
+<div class="d-flex justify-between align-center mb-16">
+    <div style="font-size:13px; color:var(--muted);">
+        @Model.Users.Count() tài khoản · @Model.ActiveCount đang hoạt động
+    </div>
+    <a asp-action="Create" class="btn btn-primary">+ Thêm người dùng</a>
+</div>
+
+<div class="stats-grid" style="grid-template-columns:repeat(3,1fr); margin-bottom:20px;">
+    <div class="stat-card">
+        <div class="stat-icon purple">👑</div>
+        <div><div class="stat-label">Quản trị viên</div><div class="stat-value">@Model.AdminCount</div></div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-icon blue">👤</div>
+        <div><div class="stat-label">Nhân viên</div><div class="stat-value">@Model.StaffCount</div></div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-icon green">🛍️</div>
+        <div><div class="stat-label">Khách hàng</div><div class="stat-value">@Model.CustomerCount</div></div>
+    </div>
+</div>
+
+@if (TempData["Success"] != null)
+{
+    <div class="alert alert-success alert-block mb-16">✓ @TempData["Success"]</div>
+}
+@if (TempData["Error"] != null)
+{
+    <div class="alert alert-error alert-block mb-16">✗ @TempData["Error"]</div>
+}
+
+<div class="table-wrap">
+    <div class="table-toolbar">
+        <form method="get" style="display:flex; gap:10px; flex:1; flex-wrap:wrap;">
+            <div class="search-input" style="flex:1; min-width:200px;">
+                <span class="search-icon">🔍</span>
+                <input type="text" name="search" value="@Model.SearchTerm" class="form-control" placeholder="Tìm tên, email..." />
+            </div>
+            <div class="filter-tabs">
+                @foreach (var r in new[] { ("all","Tất cả"), ("admin","Admin"), ("staff","Nhân viên"), ("customer","Khách hàng") })
+                {
+                    <a href="?role=@r.Item1&search=@Model.SearchTerm"
+                       class="filter-tab @(Model.RoleFilter == r.Item1 ? "active" : "")">@r.Item2</a>
+                }
+            </div>
+            <button type="submit" class="btn btn-outline btn-sm">Tìm</button>
+        </form>
+    </div>
+
+    <div style="overflow-x:auto;">
+        <table>
+            <thead>
+                <tr>
+                    <th>Người dùng</th>
+                    <th>Email</th>
+                    <th>Điện thoại</th>
+                    <th>Vai trò</th>
+                    <th>Trạng thái</th>
+                    <th>Ngày tạo</th>
+                    <th></th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var u in Model.Users)
+                {
+                    <tr style="@(u.IsActive ? "" : "opacity:0.6")">
+                        <td>
+                            <div style="display:flex; align-items:center; gap:10px;">
+                                <div style="width:34px;height:34px;border-radius:50%;background:@(u.Role=="admin"?"#a371f7":u.Role=="staff"?"#2f81f7":"#3fb950");display:flex;align-items:center;justify-content:center;color:#fff;font-weight:700;font-size:13px;flex-shrink:0;">
+                                    @u.Avatar
+                                </div>
+                                <div style="font-weight:500; color:var(--text);">@u.Name</div>
+                            </div>
+                        </td>
+                        <td style="color:var(--muted);">@u.Email</td>
+                        <td style="color:var(--muted);">@(string.IsNullOrEmpty(u.Phone) ? "—" : u.Phone)</td>
+                        <td>
+                            <span class="badge badge-@u.Role">
+                                @(u.Role switch { "admin" => "👑 Quản trị viên", "staff" => "👤 Nhân viên", _ => "🛍️ Khách hàng" })
+                            </span>
+                        </td>
+                        <td>
+                            <form asp-action="ToggleActive" asp-route-id="@u.Id" method="post" style="display:inline;">
+                                @Html.AntiForgeryToken()
+                                <button type="submit" class="badge @(u.IsActive ? "badge-active" : "badge-inactive")"
+                                        style="border:none;cursor:pointer;background:none;"
+                                        title="Click để @(u.IsActive ? "khóa" : "kích hoạt")">
+                                    @(u.IsActive ? "✓ Hoạt động" : "✗ Bị khóa")
+                                </button>
+                            </form>
+                        </td>
+                        <td style="color:var(--muted); font-size:12px;">@u.CreatedAt.ToString("dd/MM/yyyy")</td>
+                        <td>
+                            <div style="display:flex; gap:6px; justify-content:flex-end;">
+                                <a asp-action="Edit" asp-route-id="@u.Id" class="btn btn-outline btn-sm btn-icon" title="Sửa">✏️</a>
+                                <form asp-action="Delete" asp-route-id="@u.Id" method="post"
+                                      onsubmit="return confirm('Xóa người dùng «@u.Name»?')">
+                                    @Html.AntiForgeryToken()
+                                    <button type="submit" class="btn btn-danger btn-sm btn-icon" title="Xóa">🗑️</button>
+                                </form>
+                            </div>
+                        </td>
+                    </tr>
+                }
+                @if (!Model.Users.Any())
+                {
+                    <tr><td colspan="7" style="text-align:center; padding:32px; color:var(--muted);">Không tìm thấy người dùng nào</td></tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>

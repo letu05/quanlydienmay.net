@@ -1,0 +1,106 @@
+@model ProductListViewModel
+@{
+    ViewData["Title"] = "Sản phẩm";
+}
+
+<div class="d-flex justify-between align-center mb-16">
+    <div>
+        <div style="font-size:13px; color:var(--muted);">@Model.TotalCount sản phẩm · @Model.LowStockCount sắp hết hàng</div>
+    </div>
+    <a asp-action="Create" class="btn btn-primary">+ Thêm sản phẩm</a>
+</div>
+
+@if (TempData["Success"] != null)
+{
+    <div class="alert alert-success alert-block mb-16">✓ @TempData["Success"]</div>
+}
+
+<div class="table-wrap">
+    <div class="table-toolbar">
+        <form method="get" style="display:flex; gap:10px; flex:1; flex-wrap:wrap;">
+            <div class="search-input" style="flex:1; min-width:200px;">
+                <span class="search-icon">🔍</span>
+                <input type="text" name="search" value="@Model.SearchTerm" class="form-control" placeholder="Tìm tên, SKU..." />
+            </div>
+            <div class="filter-tabs">
+                @foreach (var cat in Model.Categories)
+                {
+                    <a href="?category=@cat&search=@Model.SearchTerm"
+                       class="filter-tab @(Model.Category == cat ? "active" : "")">@cat</a>
+                }
+            </div>
+            <button type="submit" class="btn btn-outline btn-sm">Tìm</button>
+        </form>
+    </div>
+
+    <div style="overflow-x:auto;">
+        <table>
+            <thead>
+                <tr>
+                    <th>Sản phẩm</th>
+                    <th>SKU</th>
+                    <th>Danh mục</th>
+                    <th>Giá bán</th>
+                    <th>Tồn kho</th>
+                    <th>Đã bán</th>
+                    <th>Nổi bật</th>
+                    <th></th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var p in Model.Products)
+                {
+                    <tr>
+                        <td>
+                            <div style="display:flex; align-items:center; gap:10px;">
+                                @if (!string.IsNullOrEmpty(p.ImageUrl))
+                                {
+                                    <img src="@p.ImageUrl" style="width:40px;height:40px;border-radius:8px;object-fit:cover;" />
+                                }
+                                <div>
+                                    <div style="font-weight:500; color:var(--text); max-width:220px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">@p.Name</div>
+                                    <div style="font-size:11px; color:var(--muted);">⭐ @p.Rating</div>
+                                </div>
+                            </div>
+                        </td>
+                        <td><code style="color:var(--primary); font-size:12px;">@p.Sku</code></td>
+                        <td><span class="badge badge-customer">@p.Category</span></td>
+                        <td>
+                            <div class="fw-600 text-primary">@p.Price.ToString("N0")₫</div>
+                            @if (p.OriginalPrice.HasValue)
+                            {
+                                <div style="font-size:11px; color:var(--muted); text-decoration:line-through;">@p.OriginalPrice.Value.ToString("N0")₫</div>
+                            }
+                        </td>
+                        <td>
+                            @if (p.Stock < 5)
+                            {
+                                <span style="color:var(--danger); font-weight:600;">@p.Stock ⚠️</span>
+                            }
+                            else
+                            {
+                                <span>@p.Stock</span>
+                            }
+                        </td>
+                        <td>@p.Sold</td>
+                        <td>@(p.IsFeatured ? "⭐" : "—")</td>
+                        <td>
+                            <div style="display:flex; gap:6px; justify-content:flex-end;">
+                                <a asp-action="Edit" asp-route-id="@p.Id" class="btn btn-outline btn-sm btn-icon" title="Sửa">✏️</a>
+                                <form asp-action="Delete" asp-route-id="@p.Id" method="post"
+                                      onsubmit="return confirm('Xóa sản phẩm «@p.Name»?')">
+                                    @Html.AntiForgeryToken()
+                                    <button type="submit" class="btn btn-danger btn-sm btn-icon" title="Xóa">🗑️</button>
+                                </form>
+                            </div>
+                        </td>
+                    </tr>
+                }
+                @if (!Model.Products.Any())
+                {
+                    <tr><td colspan="8" style="text-align:center; padding:32px; color:var(--muted);">Không tìm thấy sản phẩm nào</td></tr>
+                }
+            </tbody>
+        </table>
+    </div>
+</div>

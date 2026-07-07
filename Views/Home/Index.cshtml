@@ -1,0 +1,247 @@
+@model DashboardViewModel
+@{
+    ViewData["Title"] = "Dashboard";
+    // Chuẩn bị dữ liệu biểu đồ để truyền sang JS
+    var chartLabels  = string.Join(",", Model.RevenueChart.Select(r => $"\"{r.Month}\""));
+    var chartData    = string.Join(",", Model.RevenueChart.Select(r => r.Revenue));
+    var maxRevenue   = Model.RevenueChart.Any() ? Model.RevenueChart.Max(r => r.Revenue) : 1;
+}
+
+<!-- ── Stats ─────────────────────────────────────────── -->
+<div class="stats-grid">
+    <div class="stat-card">
+        <div class="stat-icon blue">💰</div>
+        <div>
+            <div class="stat-label">Doanh thu</div>
+            <div class="stat-value">@((Model.TotalRevenue / 1_000_000).ToString("N0"))tr₫</div>
+            <div class="stat-sub">Đơn hoàn thành</div>
+        </div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-icon green">🛒</div>
+        <div>
+            <div class="stat-label">Tổng đơn hàng</div>
+            <div class="stat-value">@Model.TotalOrders</div>
+            <div class="stat-sub">@Model.PendingOrders chờ xác nhận</div>
+        </div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-icon purple">📦</div>
+        <div>
+            <div class="stat-label">Sản phẩm</div>
+            <div class="stat-value">@Model.TotalProducts</div>
+            <div class="stat-sub">@Model.LowStockCount sắp hết hàng</div>
+        </div>
+    </div>
+    <div class="stat-card">
+        <div class="stat-icon orange">👥</div>
+        <div>
+            <div class="stat-label">Người dùng</div>
+            <div class="stat-value">@Model.TotalUsers</div>
+            <div class="stat-sub">Tổng tài khoản</div>
+        </div>
+    </div>
+</div>
+
+<!-- ── Revenue Chart ──────────────────────────────────── -->
+<div class="card mb-24" style="margin-bottom:20px;">
+    <div class="card-header">
+        <div>
+            <span class="card-title">📈 Biểu đồ doanh thu</span>
+            <span style="font-size:12px; color:var(--muted); margin-left:10px;">6 tháng gần nhất</span>
+        </div>
+        <div style="font-size:18px; font-weight:700; color:var(--primary);">
+            @((Model.RevenueChart.Sum(r => r.Revenue) / 1_000_000).ToString("N0"))tr₫
+        </div>
+    </div>
+    <div style="padding:20px 20px 12px;">
+        <canvas id="revenueChart" height="100"></canvas>
+    </div>
+    <!-- Mini stats dưới biểu đồ -->
+    <div style="display:grid; grid-template-columns:repeat(@Model.RevenueChart.Count, 1fr); border-top:1px solid var(--border);">
+        @foreach (var item in Model.RevenueChart)
+        {
+            var pct = maxRevenue > 0 ? (int)((double)item.Revenue / (double)maxRevenue * 100) : 0;
+            <div style="padding:12px; text-align:center; border-right:1px solid var(--border);">
+                <div style="font-size:12px; font-weight:600; color:var(--text);">@((item.Revenue / 1_000_000).ToString("N0"))tr</div>
+                <div style="font-size:11px; color:var(--muted); margin-top:2px;">@item.Month</div>
+            </div>
+        }
+    </div>
+</div>
+
+<!-- ── Tables Row ─────────────────────────────────────── -->
+<div style="display:grid; grid-template-columns:1fr 1fr; gap:20px;">
+
+    <!-- Recent Orders -->
+    <div class="table-wrap">
+        <div class="card-header">
+            <span class="card-title">🛒 Đơn hàng gần đây</span>
+            <a asp-controller="Orders" asp-action="Index" class="btn btn-outline btn-sm">Xem tất cả</a>
+        </div>
+        <table>
+            <thead>
+                <tr>
+                    <th>Mã đơn</th>
+                    <th>Khách hàng</th>
+                    <th>Trạng thái</th>
+                    <th>Tổng tiền</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var o in Model.RecentOrders)
+                {
+                    <tr>
+                        <td><a asp-controller="Orders" asp-action="Detail" asp-route-id="@o.Id" class="text-primary fw-600">@o.Id</a></td>
+                        <td>@o.CustomerName</td>
+                        <td>
+                            <span class="badge badge-@o.Status">
+                                @(o.Status switch {
+                                    "pending"   => "⏳ Chờ",
+                                    "confirmed" => "✓ Xác nhận",
+                                    "shipping"  => "🚚 Đang giao",
+                                    "done"      => "✅ Xong",
+                                    "cancelled" => "✗ Hủy",
+                                    _ => o.Status
+                                })
+                            </span>
+                        </td>
+                        <td class="text-primary fw-600">@o.Total.ToString("N0")₫</td>
+                    </tr>
+                }
+                @if (!Model.RecentOrders.Any())
+                {
+                    <tr><td colspan="4" style="text-align:center; color:var(--muted); padding:24px;">Chưa có đơn hàng</td></tr>
+                }
+            </tbody>
+        </table>
+    </div>
+
+    <!-- Top Products -->
+    <div class="table-wrap">
+        <div class="card-header">
+            <span class="card-title">⭐ Sản phẩm bán chạy</span>
+            <a asp-controller="Products" asp-action="Index" class="btn btn-outline btn-sm">Xem tất cả</a>
+        </div>
+        <table>
+            <thead>
+                <tr>
+                    <th>Sản phẩm</th>
+                    <th>Danh mục</th>
+                    <th>Đã bán</th>
+                    <th>Tồn kho</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var p in Model.TopProducts)
+                {
+                    <tr>
+                        <td>
+                            <div style="font-weight:500; color:var(--text); max-width:160px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">@p.Name</div>
+                            <div style="font-size:11px; color:var(--muted);">@p.Price.ToString("N0")₫</div>
+                        </td>
+                        <td><span class="badge badge-customer">@p.Category</span></td>
+                        <td class="fw-600">@p.Sold</td>
+                        <td>
+                            @if (p.Stock < 5)
+                            {
+                                <span style="color:var(--danger); font-weight:600;">@p.Stock ⚠️</span>
+                            }
+                            else
+                            {
+                                <span>@p.Stock</span>
+                            }
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<script>
+(function() {
+    function initChart() {
+        const ctx = document.getElementById('revenueChart');
+        if (!ctx || typeof Chart === 'undefined') {
+            setTimeout(initChart, 100);
+            return;
+        }
+
+        const labels = [@Html.Raw(chartLabels)];
+        const data   = [@Html.Raw(chartData)];
+
+        // Gradient fill
+        const gradient = ctx.getContext('2d').createLinearGradient(0, 0, 0, 280);
+        gradient.addColorStop(0,   'rgba(47, 129, 247, 0.4)');
+        gradient.addColorStop(0.6, 'rgba(47, 129, 247, 0.08)');
+        gradient.addColorStop(1,   'rgba(47, 129, 247, 0)');
+
+        new Chart(ctx, {
+            type: 'line',
+            data: {
+                labels: labels,
+                datasets: [{
+                    label: 'Doanh thu (₫)',
+                    data: data,
+                    borderColor: '#2f81f7',
+                    borderWidth: 3,
+                    backgroundColor: gradient,
+                    pointBackgroundColor: '#2f81f7',
+                    pointBorderColor: '#0d1117',
+                    pointBorderWidth: 2,
+                    pointRadius: 6,
+                    pointHoverRadius: 8,
+                    tension: 0.4,
+                    fill: true,
+                }]
+            },
+            options: {
+                responsive: true,
+                maintainAspectRatio: true,
+                interaction: { mode: 'index', intersect: false },
+                plugins: {
+                    legend: { display: false },
+                    tooltip: {
+                        backgroundColor: '#161b22',
+                        borderColor: 'rgba(240,246,252,0.15)',
+                        borderWidth: 1,
+                        titleColor: '#8b949e',
+                        bodyColor: '#e6edf3',
+                        padding: 12,
+                        callbacks: {
+                            label: function(c) {
+                                const v = c.parsed.y;
+                                if (v >= 1e9) return ' ' + (v/1e9).toFixed(1) + ' tỷ₫';
+                                return ' ' + (v/1e6).toFixed(0) + ' tr₫';
+                            }
+                        }
+                    }
+                },
+                scales: {
+                    x: {
+                        grid: { color: 'rgba(240,246,252,0.06)' },
+                        ticks: { color: '#8b949e', font: { size: 12, family: 'Inter' } },
+                        border: { color: 'rgba(240,246,252,0.1)' }
+                    },
+                    y: {
+                        grid: { color: 'rgba(240,246,252,0.06)' },
+                        ticks: {
+                            color: '#8b949e',
+                            font: { size: 12, family: 'Inter' },
+                            callback: function(v) {
+                                if (v >= 1e9) return (v/1e9).toFixed(1) + 'B';
+                                return (v/1e6).toFixed(0) + 'M';
+                            }
+                        },
+                        border: { color: 'rgba(240,246,252,0.1)' }
+                    }
+                }
+            }
+        });
+    }
+    initChart();
+})();
+</script>

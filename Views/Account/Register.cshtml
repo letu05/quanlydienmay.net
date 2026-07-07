@@ -1,0 +1,52 @@
+@model RegisterViewModel
+@{
+    ViewData["Title"] = "Đăng ký";
+    Layout = "_Layout";
+}
+
+<div class="auth-page">
+    <div class="auth-card">
+        <div class="auth-logo">
+            <div class="auth-logo-icon">⚡</div>
+            <h1 class="auth-title">ĐiệnMáy Pro</h1>
+            <p class="auth-sub">Tạo tài khoản mới</p>
+        </div>
+
+        <div class="auth-tabs">
+            <a href="/Account/Login" class="auth-tab">Đăng nhập</a>
+            <a href="/Account/Register" class="auth-tab active">Đăng ký</a>
+        </div>
+
+        <form asp-action="Register" method="post">
+            @Html.AntiForgeryToken()
+            <div asp-validation-summary="All" class="alert alert-error alert-block" style="display:@(ViewContext.ModelState.IsValid ? "none" : "flex")"></div>
+
+            <div class="form-group">
+                <label class="form-label">Họ và tên</label>
+                <input asp-for="Name" class="form-control" placeholder="Nguyễn Văn A" />
+                <span asp-validation-for="Name" class="validation-error"></span>
+            </div>
+            <div class="form-group">
+                <label class="form-label">Email</label>
+                <input asp-for="Email" class="form-control" placeholder="email@example.com" />
+                <span asp-validation-for="Email" class="validation-error"></span>
+            </div>
+            <div class="form-group">
+                <label class="form-label">Số điện thoại</label>
+                <input asp-for="Phone" class="form-control" placeholder="0912 345 678" />
+            </div>
+            <div class="form-group">
+                <label class="form-label">Mật khẩu</label>
+                <input asp-for="Password" class="form-control" placeholder="Ít nhất 6 ký tự" />
+                <span asp-validation-for="Password" class="validation-error"></span>
+            </div>
+
+            <button type="submit" class="btn btn-primary w-100" style="justify-content:center; padding:11px;">
+                Tạo tài khoản
+            </button>
+            <p style="font-size:11.5px; color:var(--muted); text-align:center; margin-top:12px;">
+                Tài khoản mới sẽ có quyền Khách hàng
+            </p>
+        </form>
+    </div>
+</div>
