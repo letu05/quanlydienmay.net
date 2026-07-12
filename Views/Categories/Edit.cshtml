@@ -1,0 +1,98 @@
+@model Category
+@{
+    ViewData["Title"] = "Sửa danh mục";
+    var parentList = (List<Category>)ViewBag.ParentCategories;
+}
+
+<div style="max-width:600px; margin:0 auto;">
+    <div class="card">
+        <div class="card-header">
+            <span class="card-title">✏️ Sửa danh mục</span>
+            <a asp-action="Index" class="btn btn-outline btn-sm">← Quay lại</a>
+        </div>
+        <div class="card-body">
+            <form asp-action="Edit" asp-route-id="@Model.Id" method="post">
+                @Html.AntiForgeryToken()
+                <div asp-validation-summary="ModelOnly" class="alert alert-error alert-block mb-16"
+                     style="display:@(ViewContext.ModelState.IsValid ? "none" : "flex")"></div>
+
+                <div class="form-grid">
+                    <div class="col-span-2 form-group">
+                        <label class="form-label">Tên danh mục *</label>
+                        <input asp-for="Name" class="form-control" />
+                        <span asp-validation-for="Name" class="validation-error"></span>
+                    </div>
+
+                    <div class="form-group">
+                        <label class="form-label">Slug</label>
+                        <input asp-for="Slug" class="form-control" style="font-family:monospace; font-size:13px;" />
+                        <span asp-validation-for="Slug" class="validation-error"></span>
+                    </div>
+
+                    <div class="form-group">
+                        <label class="form-label">Icon (emoji)</label>
+                        <div style="display:flex; gap:8px; align-items:center;">
+                            <input asp-for="Icon" id="iconInput" class="form-control" style="width:90px; text-align:center; font-size:22px;"
+                                   oninput="document.getElementById('iconPreview').textContent=this.value" />
+                            <span id="iconPreview" style="font-size:32px; width:40px; text-align:center;">@(string.IsNullOrEmpty(Model.Icon) ? "🗂️" : Model.Icon)</span>
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label class="form-label">Danh mục cha</label>
+                        <select asp-for="ParentId" class="form-control">
+                            <option value="">-- Không có (Danh mục gốc) --</option>
+                            @foreach (var p in parentList)
+                            {
+                                <option value="@p.Id" selected="@(Model.ParentId == p.Id)">@p.Icon @p.Name</option>
+                            }
+                        </select>
+                    </div>
+
+                    <div class="col-span-2 form-group">
+                        <label class="form-label">URL ảnh đại diện</label>
+                        <input asp-for="ImageUrl" class="form-control" placeholder="https://..." />
+                    </div>
+
+                    <div class="form-group">
+                        <label class="form-label">Thứ tự hiển thị</label>
+                        <input asp-for="DisplayOrder" class="form-control" type="number" min="0" />
+                    </div>
+                    <div class="form-group" style="display:flex; align-items:flex-end; padding-bottom:4px;">
+                        <label class="form-check">
+                            <input asp-for="IsActive" class="form-check-input" type="checkbox" />
+                            <span class="form-check-label">✅ Kích hoạt</span>
+                        </label>
+                    </div>
+                </div>
+
+                @* Quick icon picker *@
+                <div style="margin:16px 0; padding:12px; background:var(--bg3); border-radius:10px;">
+                    <div style="font-size:12px; color:var(--muted); margin-bottom:8px; font-weight:600;">CHỌN ICON NHANH</div>
+                    <div style="display:flex; flex-wrap:wrap; gap:6px;">
+                        @foreach (var icon in new[] {"📱","💻","📺","🧊","❄️","🫧","🎧","📟","🔌","⌚","🖨️","📷","🎮","🏠","🔋","🖥️","🖱️","⌨️","📡","🎯"})
+                        {
+                            <button type="button" onclick="pickIcon('@icon')"
+                                    style="font-size:22px; background:var(--bg2); border:1.5px solid var(--border); border-radius:8px; width:40px; height:40px; cursor:pointer; transition:.15s;"
+                                    onmouseover="this.style.borderColor='var(--primary)'" onmouseout="this.style.borderColor='var(--border)'">
+                                @icon
+                            </button>
+                        }
+                    </div>
+                </div>
+
+                <div style="display:flex; gap:12px;">
+                    <a asp-action="Index" class="btn btn-outline" style="flex:1; justify-content:center;">Hủy</a>
+                    <button type="submit" class="btn btn-primary" style="flex:1; justify-content:center;">Lưu thay đổi</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<script>
+    function pickIcon(icon) {
+        document.getElementById('iconInput').value = icon;
+        document.getElementById('iconPreview').textContent = icon;
+    }
+</script>

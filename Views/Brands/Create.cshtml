@@ -1,0 +1,186 @@
+@model Brand
+@{
+    ViewData["Title"] = "Thêm thương hiệu";
+}
+
+<div style="max-width:560px; margin:0 auto;">
+    <div class="card">
+        <div class="card-header">
+            <span class="card-title">🏷️ Thêm thương hiệu mới</span>
+            <a asp-action="Index" class="btn btn-outline btn-sm">← Quay lại</a>
+        </div>
+        <div class="card-body">
+            <form asp-action="Create" method="post" id="brandForm">
+                @Html.AntiForgeryToken()
+                <div asp-validation-summary="ModelOnly" class="alert alert-error alert-block mb-16"
+                     style="display:@(ViewContext.ModelState.IsValid ? "none" : "flex")"></div>
+
+                <div class="form-grid">
+
+                    @* Tên thương hiệu *@
+                    <div class="col-span-2 form-group">
+                        <label class="form-label">Tên thương hiệu *</label>
+                        <input asp-for="Name" id="brandName" class="form-control"
+                               placeholder="VD: Samsung, Apple, Sony, LG..."
+                               oninput="autoSlug(this.value)" />
+                        <span asp-validation-for="Name" class="validation-error"></span>
+                    </div>
+
+                    @* Slug *@
+                    <div class="form-group">
+                        <label class="form-label">Slug <small style="color:var(--muted);font-weight:400;">(tự tạo)</small></label>
+                        <input asp-for="Slug" id="brandSlug" class="form-control"
+                               placeholder="samsung" style="font-family:monospace; font-size:13px;" />
+                        <span asp-validation-for="Slug" class="validation-error"></span>
+                        <div style="font-size:11px; color:var(--muted); margin-top:4px;">Dùng trong URL, tự động tạo từ tên</div>
+                    </div>
+
+                    @* Quốc gia *@
+                    <div class="form-group">
+                        <label class="form-label">Quốc gia xuất xứ</label>
+                        <select asp-for="Country" class="form-control">
+                            <option value="">-- Chọn quốc gia --</option>
+                            <option value="Hàn Quốc">🇰🇷 Hàn Quốc</option>
+                            <option value="Mỹ">🇺🇸 Mỹ</option>
+                            <option value="Nhật Bản">🇯🇵 Nhật Bản</option>
+                            <option value="Trung Quốc">🇨🇳 Trung Quốc</option>
+                            <option value="Đức">🇩🇪 Đức</option>
+                            <option value="Thụy Điển">🇸🇪 Thụy Điển</option>
+                            <option value="Hà Lan">🇳🇱 Hà Lan</option>
+                            <option value="Đài Loan">🇹🇼 Đài Loan</option>
+                            <option value="Việt Nam">🇻🇳 Việt Nam</option>
+                        </select>
+                    </div>
+
+                    @* Logo URL with preview *@
+                    <div class="col-span-2 form-group">
+                        <label class="form-label">URL logo <small style="color:var(--muted);font-weight:400;">(tuỳ chọn)</small></label>
+                        <div style="display:flex; gap:10px; align-items:center;">
+                            <input asp-for="LogoUrl" id="logoUrlInput" class="form-control"
+                                   placeholder="https://example.com/logo.png"
+                                   oninput="previewLogo(this.value)" />
+                            <div id="logoPreviewWrap"
+                                 style="width:56px; height:56px; border-radius:10px; border:2px dashed var(--border);
+                                        display:flex; align-items:center; justify-content:center;
+                                        overflow:hidden; flex-shrink:0; background:#fff; transition:.2s;">
+                                <span id="logoPlaceholder" style="font-size:22px;">🏷️</span>
+                                <img id="logoPreview" src="" style="display:none; width:100%; height:100%; object-fit:contain; padding:4px;" />
+                            </div>
+                        </div>
+                        <div style="font-size:11px; color:var(--muted); margin-top:4px;">
+                            💡 Gợi ý: Tìm logo trên <a href="https://brandslogos.com" target="_blank" style="color:var(--primary);">brandslogos.com</a> hoặc trang chính hãng
+                        </div>
+                    </div>
+
+                    @* Active *@
+                    <div class="col-span-2 form-group" style="display:flex; align-items:center; gap:12px; padding-top:4px;">
+                        <label class="form-check">
+                            <input asp-for="IsActive" class="form-check-input" type="checkbox" checked />
+                            <span class="form-check-label">✅ Kích hoạt thương hiệu ngay</span>
+                        </label>
+                    </div>
+                </div>
+
+                @* Quick brand chips *@
+                <div style="margin:16px 0; padding:12px; background:var(--bg3); border-radius:10px;">
+                    <div style="font-size:12px; color:var(--muted); margin-bottom:10px; font-weight:600;">THÊM NHANH THƯƠNG HIỆU PHỔ BIẾN</div>
+                    <div style="display:flex; flex-wrap:wrap; gap:8px;">
+                        @foreach (var b in new[] {
+                            ("Samsung","samsung","Hàn Quốc","https://upload.wikimedia.org/wikipedia/commons/thumb/2/24/Samsung_Logo.svg/512px-Samsung_Logo.svg.png"),
+                            ("Apple","apple","Mỹ","https://upload.wikimedia.org/wikipedia/commons/f/fa/Apple_logo_black.svg"),
+                            ("Sony","sony","Nhật Bản","https://upload.wikimedia.org/wikipedia/commons/c/ca/Sony_logo.svg"),
+                            ("LG","lg","Hàn Quốc","https://upload.wikimedia.org/wikipedia/commons/thumb/b/bf/LG_logo_%282015%29.svg/512px-LG_logo_%282015%29.svg.png"),
+                            ("Panasonic","panasonic","Nhật Bản","https://upload.wikimedia.org/wikipedia/commons/thumb/3/3f/Panasonic_logo_%28Blue%29.svg/512px-Panasonic_logo_%28Blue%29.svg.png"),
+                            ("Xiaomi","xiaomi","Trung Quốc","https://upload.wikimedia.org/wikipedia/commons/thumb/a/ae/Xiaomi_logo_%282021-%29.svg/512px-Xiaomi_logo_%282021-%29.svg.png"),
+                            ("ASUS","asus","Đài Loan","https://upload.wikimedia.org/wikipedia/commons/thumb/2/2e/ASUS_Logo.svg/512px-ASUS_Logo.svg.png"),
+                            ("Dell","dell","Mỹ","https://upload.wikimedia.org/wikipedia/commons/thumb/4/48/Dell_Logo.svg/512px-Dell_Logo.svg.png"),
+                            ("HP","hp","Mỹ","https://upload.wikimedia.org/wikipedia/commons/thumb/a/ad/HP_logo_2012.svg/512px-HP_logo_2012.svg.png"),
+                            ("Bosch","bosch","Đức","https://upload.wikimedia.org/wikipedia/commons/thumb/0/0f/Bosch-logo.svg/512px-Bosch-logo.svg.png"),
+                        })
+                        {
+                            <button type="button"
+                                    onclick="fillBrand('@b.Item1','@b.Item2','@b.Item3','@b.Item4')"
+                                    style="padding:6px 14px; background:var(--bg2); border:1.5px solid var(--border);
+                                           border-radius:20px; cursor:pointer; font-size:13px; font-weight:500;
+                                           color:var(--text); transition:.15s;"
+                                    onmouseover="this.style.borderColor='var(--primary)'; this.style.color='var(--primary)'"
+                                    onmouseout="this.style.borderColor='var(--border)'; this.style.color='var(--text)'">
+                                @b.Item1
+                            </button>
+                        }
+                    </div>
+                </div>
+
+                @* Danh mục áp dụng *@
+                @{
+                    var allCats = ViewBag.AllCategories as List<QuanLyDienMay_MVC.Models.Entities.Category>;
+                }
+                @if (allCats != null && allCats.Any())
+                {
+                    <div style="margin:16px 0; padding:14px; background:var(--bg3); border-radius:10px;">
+                        <div style="font-size:12px; color:var(--muted); margin-bottom:10px; font-weight:600;">
+                            📂 DANH MỤC ÁP DỤNG
+                            <span style="font-weight:400; color:var(--muted);">– Chọn danh mục mà thương hiệu này có sản phẩm</span>
+                        </div>
+                        <div style="display:flex; flex-wrap:wrap; gap:10px;">
+                            @foreach (var cat in allCats)
+                            {
+                                <label style="display:flex; align-items:center; gap:8px; padding:8px 14px;
+                                              background:var(--bg2); border:1.5px solid var(--border); border-radius:20px;
+                                              cursor:pointer; transition:.15s; user-select:none;"
+                                       onmouseover="this.style.borderColor='var(--primary)'"
+                                       onmouseout="if(!this.querySelector('input').checked) this.style.borderColor='var(--border)'">
+                                    <input type="checkbox" name="SelectedCategoryIds" value="@cat.Id"
+                                           style="width:16px; height:16px; cursor:pointer;"
+                                           onchange="this.closest('label').style.borderColor = this.checked ? 'var(--primary)' : 'var(--border)';
+                                                     this.closest('label').style.background = this.checked ? 'var(--primary-muted,#1a2540)' : 'var(--bg2)';" />
+                                    <span style="font-size:16px;">@cat.Icon</span>
+                                    <span style="font-size:13px; font-weight:500;">@cat.Name</span>
+                                </label>
+                            }
+                        </div>
+                        <div style="font-size:11px; color:var(--muted); margin-top:8px;">
+                            💡 VD: Samsung → chọn Điện thoại, TV, Tủ lạnh, Máy giặt...
+                        </div>
+                    </div>
+                }
+
+                <div style="display:flex; gap:12px;">
+                    <a asp-action="Index" class="btn btn-outline" style="flex:1; justify-content:center;">Hủy</a>
+                    <button type="submit" class="btn btn-primary" style="flex:1; justify-content:center;">🏷️ Thêm thương hiệu</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<script>
+    function autoSlug(name) {
+        const map = { 'đ': 'd', 'á': 'a', 'à': 'a', 'ả': 'a', 'ã': 'a', 'ạ': 'a', 'ă': 'a', 'ắ': 'a', 'ằ': 'a', 'ặ': 'a', 'â': 'a', 'ấ': 'a', 'ầ': 'a', 'ậ': 'a', 'é': 'e', 'è': 'e', 'ẹ': 'e', 'ê': 'e', 'ế': 'e', 'ề': 'e', 'ệ': 'e', 'í': 'i', 'ì': 'i', 'ị': 'i', 'ó': 'o', 'ò': 'o', 'ọ': 'o', 'ô': 'o', 'ố': 'o', 'ồ': 'o', 'ộ': 'o', 'ơ': 'o', 'ớ': 'o', 'ờ': 'o', 'ợ': 'o', 'ú': 'u', 'ù': 'u', 'ụ': 'u', 'ư': 'u', 'ứ': 'u', 'ừ': 'u', 'ự': 'u', 'ý': 'y', 'ỳ': 'y', 'ỵ': 'y' };
+        let slug = name.toLowerCase();
+        for (const [k, v] of Object.entries(map)) slug = slug.replaceAll(k, v);
+        slug = slug.replace(/[^a-z0-9\s-]/g, '').replace(/\s+/g, '-').replace(/-+/g, '-').trim('-');
+        document.getElementById('brandSlug').value = slug;
+    }
+
+    function previewLogo(url) {
+        const img = document.getElementById('logoPreview');
+        const placeholder = document.getElementById('logoPlaceholder');
+        if (!url) { img.style.display = 'none'; placeholder.style.display = ''; return; }
+        img.onload = () => { placeholder.style.display = 'none'; img.style.display = 'block'; };
+        img.onerror = () => { img.style.display = 'none'; placeholder.style.display = ''; };
+        img.src = url;
+    }
+
+    function fillBrand(name, slug, country, logo) {
+        document.getElementById('brandName').value = name;
+        document.getElementById('brandSlug').value = slug;
+        document.querySelector('select[name="Country"]').value = country;
+        document.getElementById('logoUrlInput').value = logo;
+        previewLogo(logo);
+    }
+
+    // Khởi tạo preview nếu có logo sẵn
+    const existingLogo = document.getElementById('logoUrlInput')?.value;
+    if (existingLogo) previewLogo(existingLogo);
+</script>

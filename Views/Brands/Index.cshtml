@@ -1,0 +1,112 @@
+@model List<Brand>
+@{
+    ViewData["Title"] = "Quản lý thương hiệu";
+    var counts = (Dictionary<int, int>)(ViewBag.ProductCounts ?? new Dictionary<int, int>());
+}
+
+<div class="card">
+    <div class="card-header">
+        <span class="card-title">🏷️ Thương Hiệu (@Model.Count)</span>
+        <a asp-action="Create" class="btn btn-primary btn-sm">+ Thêm thương hiệu</a>
+    </div>
+    <div class="card-body" style="padding:0;">
+        @if (!Model.Any())
+        {
+            <div style="padding:48px; text-align:center; color:var(--muted);">
+                <div style="font-size:48px; margin-bottom:12px;">🏷️</div>
+                <div style="font-size:16px; font-weight:600; margin-bottom:8px;">Chưa có thương hiệu nào</div>
+                <div style="font-size:13px; margin-bottom:20px;">Thêm các hãng như Samsung, Apple, Sony... để phân loại sản phẩm</div>
+                <a asp-action="Create" class="btn btn-primary">+ Thêm thương hiệu đầu tiên</a>
+            </div>
+        }
+        else
+        {
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th style="width:60px;">Logo</th>
+                        <th>Tên thương hiệu</th>
+                        <th>Slug</th>
+                        <th>Quốc gia</th>
+                        <th style="text-align:center;">Sản phẩm</th>
+                        <th style="text-align:center;">Trạng thái</th>
+                        <th style="text-align:right;">Thao tác</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var brand in Model)
+                    {
+                        var productCount = counts.TryGetValue(brand.Id, out var c) ? c : 0;
+                        <tr class="@(!brand.IsActive ? "row-inactive" : "")">
+                            <td>
+                                @if (!string.IsNullOrEmpty(brand.LogoUrl))
+                                {
+                                    <img src="@brand.LogoUrl" alt="@brand.Name"
+                                         style="width:44px; height:44px; object-fit:contain; border-radius:8px; border:1px solid var(--border); background:#fff; padding:2px;" />
+                                }
+                                else
+                                {
+                                    <div style="width:44px; height:44px; border-radius:8px; background:var(--bg3); border:1px solid var(--border); display:flex; align-items:center; justify-content:center; font-size:18px;">🏷️</div>
+                                }
+                            </td>
+                            <td>
+                                <div style="font-weight:600;">@brand.Name</div>
+                            </td>
+                            <td>
+                                <code style="font-size:12px; color:var(--muted); background:var(--bg3); padding:2px 6px; border-radius:4px;">@brand.Slug</code>
+                            </td>
+                            <td>
+                                @if (!string.IsNullOrEmpty(brand.Country))
+                                {
+                                    <span style="font-size:13px;">@brand.Country</span>
+                                }
+                                else
+                                {
+                                    <span style="color:var(--muted); font-size:12px;">—</span>
+                                }
+                            </td>
+                            <td style="text-align:center;">
+                                <span class="badge @(productCount > 0 ? "badge-primary" : "badge-neutral")">@productCount SP</span>
+                            </td>
+                            <td style="text-align:center;">
+                                @if (brand.IsActive)
+                                {
+                                    <span class="badge badge-success">✅ Hoạt động</span>
+                                }
+                                else
+                                {
+                                    <span class="badge badge-neutral">⛔ Tắt</span>
+                                }
+                            </td>
+                            <td style="text-align:right;">
+                                <div style="display:flex; gap:6px; justify-content:flex-end;">
+                                    <a asp-action="Edit" asp-route-id="@brand.Id" class="btn btn-outline btn-sm">✏️ Sửa</a>
+
+                                    @if (User.IsInRole("admin"))
+                                    {
+                                        <form asp-action="ToggleActive" asp-route-id="@brand.Id" method="post" style="display:inline;">
+                                            @Html.AntiForgeryToken()
+                                            <button type="submit" class="btn btn-outline btn-sm"
+                                                    title="@(brand.IsActive ? "Tắt" : "Bật")">
+                                                @(brand.IsActive ? "⛔ Tắt" : "✅ Bật")
+                                            </button>
+                                        </form>
+
+                                        <form asp-action="Delete" asp-route-id="@brand.Id" method="post" style="display:inline;"
+                                              onsubmit="return confirm('Xóa thương hiệu @brand.Name? Hành động này không thể hoàn tác!');">
+                                            @Html.AntiForgeryToken()
+                                            <button type="submit" class="btn btn-danger btn-sm"
+                                                    @(productCount > 0 ? "disabled title=\"Có sản phẩm đang dùng\"" : "")>
+                                                🗑️
+                                            </button>
+                                        </form>
+                                    }
+                                </div>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        }
+    </div>
+</div>

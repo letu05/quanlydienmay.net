@@ -10,9 +10,10 @@
             <a asp-action="Index" class="btn btn-outline btn-sm">← Quay lại</a>
         </div>
         <div class="card-body">
-            <form asp-action="Edit" asp-route-id="@Model.Id" method="post">
+            <form asp-action="Edit" asp-route-id="@Model.Id" method="post" id="productForm">
                 @Html.AntiForgeryToken()
-                <div asp-validation-summary="ModelOnly" class="alert alert-error alert-block mb-16" style="display:@(ViewContext.ModelState.IsValid ? "none" : "flex")"></div>
+                <div asp-validation-summary="ModelOnly" class="alert alert-error alert-block mb-16"
+                     style="display:@(ViewContext.ModelState.IsValid ? "none" : "flex")"></div>
 
                 <div class="form-grid">
                     <div class="col-span-2 form-group">
@@ -27,30 +28,111 @@
                     </div>
                     <div class="form-group">
                         <label class="form-label">Danh mục</label>
-                        <select asp-for="Category" class="form-control">
-                            @foreach (var cat in (List<string>)ViewBag.Categories)
+                        @{
+                            var catList = ViewBag.Categories as List<QuanLyDienMay_MVC.Models.Entities.Category>;
+                        }
+                        <select asp-for="Category" id="catSelect" class="form-control"
+                                onchange="updateCategoryId(this); loadBrandsByCategory(this)">
+                            <option value="">-- Chọn danh mục --</option>
+                            @if (catList != null && catList.Any())
                             {
-                                <option>@cat</option>
+                                @foreach (var cat in catList)
+                                {
+                                    <option value="@cat.Name" data-id="@cat.Id"
+                                            selected="@(Model.Category == cat.Name)">
+                                        @cat.Icon @cat.Name
+                                    </option>
+                                }
                             }
                         </select>
+                        <input type="hidden" name="CategoryId" id="categoryIdHidden" value="@Model.CategoryId" />
+                        <div style="font-size:11px; color:var(--muted); margin-top:4px;">
+                            <a href="/Categories/Create" target="_blank" style="color:var(--primary);">+ Thêm danh mục mới</a>
+                        </div>
+                    </div>
+
+                    <div class="form-group">
+                        <label class="form-label">Thương hiệu</label>
+                        @{
+                            var brandList = ViewBag.Brands as List<QuanLyDienMay_MVC.Models.Entities.Brand>;
+                        }
+                        <select asp-for="BrandId" id="brandSelect" class="form-control" onchange="updateBrandLogo(this)">
+                            <option value="">-- Chọn thương hiệu --</option>
+                            @if (brandList != null && brandList.Any())
+                            {
+                                @foreach (var brand in brandList)
+                                {
+                                    <option value="@brand.Id" data-logo="@brand.LogoUrl"
+                                            selected="@(Model.BrandId == brand.Id)">
+                                        @brand.Name @(!string.IsNullOrEmpty(brand.Country) ? $"({brand.Country})" : "")
+                                    </option>
+                                }
+                            }
+                        </select>
+                        <div id="brandLogoPreview" style="margin-top:8px; display:none; align-items:center; gap:8px;">
+                            <img id="brandLogoImg" src="" style="height:28px; object-fit:contain;" />
+                            <span id="brandLogoName" style="font-size:12px; color:var(--muted);"></span>
+                        </div>
+                        <div id="brandFilterBadge" style="display:none; font-size:11px; margin-top:4px;
+                             color:var(--primary); font-weight:500; padding:3px 8px; background:rgba(99,102,241,.12);
+                             border-radius:10px; width:fit-content;"></div>
+                        <div style="font-size:11px; color:var(--muted); margin-top:4px;">
+                            <a href="/Brands/Create" target="_blank" style="color:var(--primary);">+ Thêm thương hiệu mới</a>
+                        </div>
                     </div>
                     <div class="form-group">
                         <label class="form-label">Giá bán (₫) *</label>
-                        <input asp-for="Price" class="form-control" type="number" min="0" />
+                        <input type="text" id="priceDisplay" class="form-control price-formatted"
+                               placeholder="28.990.000" autocomplete="off" />
+                        <input type="hidden" name="Price" id="priceHidden" value="@Model.Price" />
                         <span asp-validation-for="Price" class="validation-error"></span>
                     </div>
                     <div class="form-group">
-                        <label class="form-label">Giá gốc (₫)</label>
-                        <input asp-for="OriginalPrice" class="form-control" type="number" min="0" />
+                        <label class="form-label">Giá gốc (₫) <small style="color:var(--muted);font-weight:400;">(trước giảm)</small></label>
+                        <input type="text" id="originalPriceDisplay" class="form-control price-formatted"
+                               placeholder="32.990.000" autocomplete="off" />
+                        <input type="hidden" name="OriginalPrice" id="originalPriceHidden"
+                               value="@(Model.OriginalPrice.HasValue ? Model.OriginalPrice.Value.ToString() : "")" />
+                        <span id="priceWarning" class="validation-error" style="display:none;">⚠️ Giá gốc phải lớn hơn giá bán</span>
                     </div>
                     <div class="form-group">
                         <label class="form-label">Tồn kho *</label>
                         <input asp-for="Stock" class="form-control" type="number" min="0" />
+                        <span asp-validation-for="Stock" class="validation-error"></span>
                     </div>
-                    <div class="form-group">
+
+                    <!-- Image URL with preview -->
+                    <div class="form-group col-span-2">
                         <label class="form-label">URL hình ảnh</label>
-                        <input asp-for="ImageUrl" class="form-control" />
+                        <div style="display:flex; gap:10px; align-items:flex-start;">
+                            <div style="flex:1;">
+                                <input asp-for="ImageUrl" id="imageUrlInput" class="form-control"
+                                       placeholder="https://example.com/image.jpg"
+                                       oninput="previewImage(this.value)" />
+                                <span id="imgUrlError" class="validation-error" style="display:none;"></span>
+                                <div style="font-size:11px; color:var(--muted); margin-top:4px;">
+                                    Hỗ trợ: .jpg · .jpeg · .png · .webp · .gif · hoặc URL từ Unsplash/CDN
+                                </div>
+                            </div>
+                            <!-- Preview box -->
+                            <div id="imgPreviewWrap"
+                                 style="width:90px; height:90px; border-radius:10px; border:2px dashed var(--border);
+                                        display:flex; align-items:center; justify-content:center;
+                                        overflow:hidden; flex-shrink:0; background:var(--surface); transition:.2s;">
+                                @if (!string.IsNullOrEmpty(Model.ImageUrl))
+                                {
+                                    <img id="imgPreview" src="@Model.ImageUrl"
+                                         style="width:100%; height:100%; object-fit:cover;" />
+                                }
+                                else
+                                {
+                                    <span id="imgPreviewPlaceholder" style="font-size:28px;">🖼️</span>
+                                    <img id="imgPreview" src="" style="display:none; width:100%; height:100%; object-fit:cover;" />
+                                }
+                            </div>
+                        </div>
                     </div>
+
                     <div class="col-span-2 form-group">
                         <label class="form-label">Mô tả sản phẩm</label>
                         <textarea asp-for="Description" class="form-control" rows="3"></textarea>
@@ -63,6 +145,22 @@
                     </div>
                 </div>
 
+                <!-- Thống kê nhanh (readonly) -->
+                <div style="display:flex; gap:12px; margin-bottom:16px; padding:12px; background:var(--surface-alt, var(--surface)); border-radius:10px; border:1px solid var(--border);">
+                    <div style="flex:1; text-align:center;">
+                        <div style="font-size:11px; color:var(--muted);">⭐ Đánh giá</div>
+                        <div style="font-weight:700; color:var(--primary);">@Model.Rating</div>
+                    </div>
+                    <div style="flex:1; text-align:center;">
+                        <div style="font-size:11px; color:var(--muted);">📦 Đã bán</div>
+                        <div style="font-weight:700;">@Model.Sold</div>
+                    </div>
+                    <div style="flex:1; text-align:center;">
+                        <div style="font-size:11px; color:var(--muted);">🏷️ SKU</div>
+                        <div style="font-weight:700; font-family:monospace; font-size:12px;">@Model.Sku</div>
+                    </div>
+                </div>
+
                 <div style="display:flex; gap:12px; margin-top:8px;">
                     <a asp-action="Index" class="btn btn-outline" style="flex:1; justify-content:center;">Hủy</a>
                     <button type="submit" class="btn btn-primary" style="flex:1; justify-content:center;">Lưu thay đổi</button>
@@ -71,3 +169,189 @@
         </div>
     </div>
 </div>
+
+<script>
+    // ── Image URL validate + preview ─────────────────────────────────
+    const IMG_EXT = /\.(jpe?g|png|webp|gif|bmp|svg)(\?.*)?$/i;
+    const URL_DOMAINS = ['unsplash.com', 'cloudinary.com', 'imgur.com', 'cdn', 'images', 'media', 'static', 'assets'];
+
+    function isLikelyImageUrl(url) {
+        if (!url) return false;
+        try { new URL(url); } catch { return false; }
+        if (IMG_EXT.test(url)) return true;
+        return URL_DOMAINS.some(d => url.includes(d));
+    }
+
+    function previewImage(url) {
+        const preview = document.getElementById('imgPreview');
+        const placeholder = document.getElementById('imgPreviewPlaceholder');
+        const errEl = document.getElementById('imgUrlError');
+        const wrap = document.getElementById('imgPreviewWrap');
+
+        if (!url) {
+            preview.style.display = 'none';
+            preview.src = '';
+            if (placeholder) placeholder.style.display = '';
+            errEl.style.display = 'none';
+            wrap.style.borderColor = 'var(--border)';
+            return;
+        }
+
+        if (!isLikelyImageUrl(url)) {
+            errEl.textContent = '⚠️ URL không hợp lệ. Vui lòng nhập URL hình ảnh (jpg, png, webp...)';
+            errEl.style.display = 'block';
+            wrap.style.borderColor = 'var(--danger)';
+            preview.style.display = 'none';
+            if (placeholder) placeholder.style.display = '';
+            return;
+        }
+
+        preview.onload = function () {
+            errEl.style.display = 'none';
+            wrap.style.borderColor = 'var(--success, #22c55e)';
+            if (placeholder) placeholder.style.display = 'none';
+            preview.style.display = 'block';
+        };
+        preview.onerror = function () {
+            errEl.textContent = '⚠️ Không thể tải ảnh từ URL này';
+            errEl.style.display = 'block';
+            wrap.style.borderColor = 'var(--danger)';
+            preview.style.display = 'none';
+            if (placeholder) placeholder.style.display = '';
+        };
+        preview.src = url;
+    }
+
+    // ── Format giá với dấu chấm ngàn ────────────────────────────────
+    function addDotSeparator(raw) {
+        const digits = raw.replace(/\D/g, '');
+        if (!digits) return '';
+        return digits.replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+    }
+
+    function initPriceInput(displayId, hiddenId) {
+        const display = document.getElementById(displayId);
+        const hidden = document.getElementById(hiddenId);
+        if (!display || !hidden) return;
+
+        // Hiển thị giá trị ban đầu
+        if (hidden.value) {
+            display.value = addDotSeparator(hidden.value);
+        }
+
+        display.addEventListener('input', function () {
+            const raw = display.value.replace(/\./g, '');
+            display.value = addDotSeparator(raw);
+            hidden.value = raw;
+            checkPrices();
+        });
+
+        display.addEventListener('focus', function () {
+            setTimeout(() => display.select(), 10);
+        });
+    }
+
+    initPriceInput('priceDisplay', 'priceHidden');
+    initPriceInput('originalPriceDisplay', 'originalPriceHidden');
+
+    // ── Giá gốc phải > giá bán ───────────────────────────────────────
+    const priceWarning = document.getElementById('priceWarning');
+
+    function checkPrices() {
+        const price = parseFloat(document.getElementById('priceHidden')?.value) || 0;
+        const orig  = parseFloat(document.getElementById('originalPriceHidden')?.value) || 0;
+        if (orig > 0 && orig <= price) {
+            priceWarning.style.display = 'block';
+        } else {
+            priceWarning.style.display = 'none';
+        }
+    }
+
+    // Init preview
+    const existingUrl = document.getElementById('imageUrlInput')?.value;
+    if (existingUrl) previewImage(existingUrl);
+
+    // Block submit nếu ảnh lỗi
+    document.getElementById('productForm')?.addEventListener('submit', function (e) {
+        const errEl = document.getElementById('imgUrlError');
+        if (errEl && errEl.style.display !== 'none' && errEl.textContent.includes('⚠️')) {
+            e.preventDefault();
+            document.getElementById('imageUrlInput').focus();
+        }
+    });
+
+    // ── Category dropdown ─────────────────────────────────────────────
+    function updateCategoryId(sel) {
+        const opt = sel.options[sel.selectedIndex];
+        document.getElementById('categoryIdHidden').value = opt?.getAttribute('data-id') || '';
+    }
+    const catSel = document.getElementById('catSelect');
+    if (catSel) updateCategoryId(catSel);
+
+    // ── AJAX: Load brands theo category ──────────────────────────────
+    function loadBrandsByCategory(sel) {
+        const opt = sel.options[sel.selectedIndex];
+        const categoryId = opt?.getAttribute('data-id') || '';
+        const currentBrandId = document.getElementById('brandSelect')?.value || '';
+
+        const url = categoryId
+            ? `/Brands/ForCategory?categoryId=${categoryId}`
+            : '/Brands/ForCategory?categoryId=0';
+
+        fetch(url)
+            .then(r => r.json())
+            .then(brands => {
+                const brandSel = document.getElementById('brandSelect');
+                if (!brandSel) return;
+
+                const prevVal = currentBrandId;
+                brandSel.innerHTML = '<option value="">-- Chọn thương hiệu --</option>';
+
+                brands.forEach(b => {
+                    const opt = document.createElement('option');
+                    opt.value = b.id;
+                    opt.setAttribute('data-logo', b.logoUrl || '');
+                    opt.textContent = b.name + (b.country ? ` (${b.country})` : '');
+                    if (String(b.id) === String(prevVal)) opt.selected = true;
+                    brandSel.appendChild(opt);
+                });
+
+                updateBrandLogo(brandSel);
+
+                const badge = document.getElementById('brandFilterBadge');
+                if (badge) {
+                    badge.textContent = categoryId
+                        ? `🎯 Đang lọc: ${brands.length} hãng cho danh mục này`
+                        : `📋 Hiển thị tất cả: ${brands.length} hãng`;
+                    badge.style.display = 'block';
+                }
+            })
+            .catch(() => {});
+    }
+
+    // Khởi tạo load lúc vào trang Edit
+    const catSelEl = document.getElementById('catSelect');
+    if (catSelEl && catSelEl.value) {
+        loadBrandsByCategory(catSelEl);
+    }
+
+    // ── Brand dropdown → logo preview ─────────────────────────────────
+    function updateBrandLogo(sel) {
+        const opt = sel.options[sel.selectedIndex];
+        const logo = opt?.getAttribute('data-logo') || '';
+        const previewDiv = document.getElementById('brandLogoPreview');
+        const img = document.getElementById('brandLogoImg');
+        const nameEl = document.getElementById('brandLogoName');
+        if (logo && sel.value) {
+            img.src = logo;
+            img.onerror = () => { previewDiv.style.display = 'none'; };
+            img.onload = () => { previewDiv.style.display = 'flex'; };
+            nameEl.textContent = opt?.text || '';
+        } else {
+            previewDiv.style.display = 'none';
+        }
+    }
+    const brandSel = document.getElementById('brandSelect');
+    if (brandSel && brandSel.value) updateBrandLogo(brandSel);
+</script>
+

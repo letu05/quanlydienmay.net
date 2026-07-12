@@ -11,12 +11,44 @@ namespace QuanLyDienMay_MVC.Controllers
     public class ProductsController : Controller
     {
         private readonly AppDbContext _db;
-        private static readonly List<string> Categories = new()
-        {
-            "Điện thoại", "Laptop", "TV", "Tủ lạnh", "Máy tính bảng", "Âm thanh"
-        };
 
         public ProductsController(AppDbContext db) { _db = db; }
+
+        // Lấy danh sách category entity từ DB
+        private async Task<List<Category>> GetCategoryEntitiesAsync()
+        {
+            var fromDb = await _db.Categories
+                .Where(c => c.IsActive)
+                .OrderBy(c => c.DisplayOrder)
+                .ThenBy(c => c.Name)
+                .ToListAsync();
+            return fromDb;
+        }
+
+        // Lấy danh sách string (giữ tương thích cũ)
+        private async Task<List<string>> GetCategoriesAsync()
+        {
+            var entities = await GetCategoryEntitiesAsync();
+            if (entities.Any()) return entities.Select(c => c.Name).ToList();
+            // Fallback: nếu DB chưa có category entity
+            return await _db.Products.Select(p => p.Category).Distinct().OrderBy(c => c).ToListAsync();
+        }
+
+        // Lấy danh sách brand entity từ DB
+        private async Task<List<Brand>> GetBrandEntitiesAsync()
+        {
+            return await _db.Brands
+                .Where(b => b.IsActive)
+                .OrderBy(b => b.Name)
+                .ToListAsync();
+        }
+
+        // Load ViewBag cho Create/Edit form
+        private async Task LoadFormDataAsync()
+        {
+            ViewBag.Categories = await GetCategoryEntitiesAsync();
+            ViewBag.Brands = await GetBrandEntitiesAsync();
+        }
 
         // GET /Products
         public async Task<IActionResult> Index(string search = "", string category = "Tất cả")
@@ -37,7 +69,7 @@ namespace QuanLyDienMay_MVC.Controllers
                 Products = products.Select(MapToVm),
                 SearchTerm = search,
                 Category = category,
-                Categories = new List<string> { "Tất cả" }.Concat(Categories).ToList(),
+                Categories = new List<string> { "Tất cả" }.Concat(await GetCategoriesAsync()).ToList(),
                 TotalCount = all.Count,
                 LowStockCount = all.Count(p => p.Stock < 5)
             };
@@ -46,9 +78,9 @@ namespace QuanLyDienMay_MVC.Controllers
         }
 
         // GET /Products/Create
-        public IActionResult Create()
+        public async Task<IActionResult> Create()
         {
-            ViewBag.Categories = Categories;
+            await LoadFormDataAsync();
             return View(new ProductViewModel());
         }
 
@@ -58,21 +90,31 @@ namespace QuanLyDienMay_MVC.Controllers
         {
             if (!ModelState.IsValid)
             {
-                ViewBag.Categories = Categories;
+                await LoadFormDataAsync();
                 return View(vm);
             }
 
             if (_db.Products.Any(p => p.Sku == vm.Sku))
             {
                 ModelState.AddModelError("Sku", "Mã SKU đã tồn tại");
-                ViewBag.Categories = Categories;
+                await LoadFormDataAsync();
                 return View(vm);
+            }
+
+            // Resolve CategoryId từ tên
+            int? categoryId = null;
+            if (!string.IsNullOrEmpty(vm.Category))
+            {
+                var cat = await _db.Categories.FirstOrDefaultAsync(c => c.Name == vm.Category);
+                categoryId = cat?.Id;
             }
 
             var product = new Product
             {
                 Name = vm.Name,
                 Category = vm.Category,
+                CategoryId = categoryId,
+                BrandId = vm.BrandId,
                 Price = vm.Price,
                 OriginalPrice = vm.OriginalPrice,
                 Stock = vm.Stock,
@@ -95,7 +137,7 @@ namespace QuanLyDienMay_MVC.Controllers
         {
             var p = await _db.Products.FindAsync(id);
             if (p == null) return NotFound();
-            ViewBag.Categories = Categories;
+            await LoadFormDataAsync();
             return View(MapToVm(p));
         }
 
@@ -105,7 +147,7 @@ namespace QuanLyDienMay_MVC.Controllers
         {
             if (!ModelState.IsValid)
             {
-                ViewBag.Categories = Categories;
+                await LoadFormDataAsync();
                 return View(vm);
             }
 
@@ -115,12 +157,22 @@ namespace QuanLyDienMay_MVC.Controllers
             if (_db.Products.Any(p => p.Sku == vm.Sku && p.Id != id))
             {
                 ModelState.AddModelError("Sku", "Mã SKU đã tồn tại");
-                ViewBag.Categories = Categories;
+                await LoadFormDataAsync();
                 return View(vm);
+            }
+
+            // Resolve CategoryId từ tên
+            int? categoryId = null;
+            if (!string.IsNullOrEmpty(vm.Category))
+            {
+                var cat = await _db.Categories.FirstOrDefaultAsync(c => c.Name == vm.Category);
+                categoryId = cat?.Id;
             }
 
             product.Name = vm.Name;
             product.Category = vm.Category;
+            product.CategoryId = categoryId;
+            product.BrandId = vm.BrandId;
             product.Price = vm.Price;
             product.OriginalPrice = vm.OriginalPrice;
             product.Stock = vm.Stock;
@@ -160,6 +212,8 @@ namespace QuanLyDienMay_MVC.Controllers
             Id = p.Id,
             Name = p.Name,
             Category = p.Category,
+            CategoryId = p.CategoryId,
+            BrandId = p.BrandId,
             Price = p.Price,
             OriginalPrice = p.OriginalPrice,
             Stock = p.Stock,

@@ -1,0 +1,121 @@
+@model Category
+@{
+    ViewData["Title"] = "Thêm danh mục";
+    var parentList = (List<Category>)ViewBag.ParentCategories;
+}
+
+<div style="max-width:600px; margin:0 auto;">
+    <div class="card">
+        <div class="card-header">
+            <span class="card-title">🗂️ Thêm danh mục mới</span>
+            <a asp-action="Index" class="btn btn-outline btn-sm">← Quay lại</a>
+        </div>
+        <div class="card-body">
+            <form asp-action="Create" method="post" id="catForm">
+                @Html.AntiForgeryToken()
+                <div asp-validation-summary="ModelOnly" class="alert alert-error alert-block mb-16"
+                     style="display:@(ViewContext.ModelState.IsValid ? "none" : "flex")"></div>
+
+                <div class="form-grid">
+                    @* Tên danh mục *@
+                    <div class="col-span-2 form-group">
+                        <label class="form-label">Tên danh mục *</label>
+                        <input asp-for="Name" id="catName" class="form-control"
+                               placeholder="VD: Điện thoại, Laptop, Smart Home..."
+                               oninput="autoSlug(this.value)" />
+                        <span asp-validation-for="Name" class="validation-error"></span>
+                    </div>
+
+                    @* Slug *@
+                    <div class="form-group">
+                        <label class="form-label">Slug <small style="color:var(--muted);font-weight:400;">(tự tạo)</small></label>
+                        <input asp-for="Slug" id="catSlug" class="form-control"
+                               placeholder="dien-thoai" style="font-family:monospace; font-size:13px;" />
+                        <span asp-validation-for="Slug" class="validation-error"></span>
+                        <div style="font-size:11px; color:var(--muted); margin-top:4px;">Dùng trong URL, tự động tạo từ tên</div>
+                    </div>
+
+                    @* Icon *@
+                    <div class="form-group">
+                        <label class="form-label">Icon (emoji) *</label>
+                        <div style="display:flex; gap:8px; align-items:center;">
+                            <input asp-for="Icon" id="iconInput" class="form-control" style="width:90px; text-align:center; font-size:22px;"
+                                   placeholder="📱" oninput="document.getElementById('iconPreview').textContent=this.value" />
+                            <span id="iconPreview" style="font-size:32px; width:40px; text-align:center;">@(string.IsNullOrEmpty(Model.Icon) ? "🗂️" : Model.Icon)</span>
+                        </div>
+                        <div style="font-size:11px; color:var(--muted); margin-top:4px;">
+                            Gợi ý: 📱 💻 📺 🧊 ❄️ 🫧 🎧 📟 🔌 ⌚ 🖨️ 📷 🎮
+                        </div>
+                    </div>
+
+                    @* Danh mục cha *@
+                    <div class="form-group">
+                        <label class="form-label">Danh mục cha</label>
+                        <select asp-for="ParentId" class="form-control">
+                            <option value="">-- Không có (Danh mục gốc) --</option>
+                            @foreach (var p in parentList)
+                            {
+                                <option value="@p.Id">@p.Icon @p.Name</option>
+                            }
+                        </select>
+                        <div style="font-size:11px; color:var(--muted); margin-top:4px;">Để trống nếu là danh mục cấp 1</div>
+                    </div>
+
+                    @* URL ảnh *@
+                    <div class="col-span-2 form-group">
+                        <label class="form-label">URL ảnh đại diện <small style="color:var(--muted);font-weight:400;">(tuỳ chọn)</small></label>
+                        <input asp-for="ImageUrl" class="form-control" placeholder="https://..." />
+                    </div>
+
+                    @* Thứ tự + Active *@
+                    <div class="form-group">
+                        <label class="form-label">Thứ tự hiển thị</label>
+                        <input asp-for="DisplayOrder" class="form-control" type="number" min="0" value="0" />
+                        <div style="font-size:11px; color:var(--muted); margin-top:4px;">Số nhỏ hơn hiển thị trước</div>
+                    </div>
+                    <div class="form-group" style="display:flex; align-items:flex-end; padding-bottom:4px;">
+                        <label class="form-check">
+                            <input asp-for="IsActive" class="form-check-input" type="checkbox" checked />
+                            <span class="form-check-label">✅ Kích hoạt ngay</span>
+                        </label>
+                    </div>
+                </div>
+
+                @* Quick icon picker *@
+                <div style="margin:16px 0; padding:12px; background:var(--bg3); border-radius:10px;">
+                    <div style="font-size:12px; color:var(--muted); margin-bottom:8px; font-weight:600;">CHỌN ICON NHANH</div>
+                    <div style="display:flex; flex-wrap:wrap; gap:6px;">
+                        @foreach (var icon in new[] {"📱","💻","📺","🧊","❄️","🫧","🎧","📟","🔌","⌚","🖨️","📷","🎮","🏠","🔋","🖥️","🖱️","⌨️","📡","🎯"})
+                        {
+                            <button type="button" onclick="pickIcon('@icon')"
+                                    style="font-size:22px; background:var(--bg2); border:1.5px solid var(--border); border-radius:8px; width:40px; height:40px; cursor:pointer; transition:.15s;"
+                                    onmouseover="this.style.borderColor='var(--primary)'" onmouseout="this.style.borderColor='var(--border)'">
+                                @icon
+                            </button>
+                        }
+                    </div>
+                </div>
+
+                <div style="display:flex; gap:12px;">
+                    <a asp-action="Index" class="btn btn-outline" style="flex:1; justify-content:center;">Hủy</a>
+                    <button type="submit" class="btn btn-primary" style="flex:1; justify-content:center;">Thêm danh mục</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<script>
+    function autoSlug(name) {
+        const map = { 'đ':'d','á':'a','à':'a','ả':'a','ã':'a','ạ':'a','ă':'a','ắ':'a','ằ':'a','ặ':'a','â':'a','ấ':'a','ầ':'a','ậ':'a','é':'e','è':'e','ẹ':'e','ê':'e','ế':'e','ề':'e','ệ':'e','í':'i','ì':'i','ị':'i','ó':'o','ò':'o','ọ':'o','ô':'o','ố':'o','ồ':'o','ộ':'o','ơ':'o','ớ':'o','ờ':'o','ợ':'o','ú':'u','ù':'u','ụ':'u','ư':'u','ứ':'u','ừ':'u','ự':'u','ý':'y','ỳ':'y','ỵ':'y' };
+        let slug = name.toLowerCase();
+        for (const [k, v] of Object.entries(map)) slug = slug.replaceAll(k, v);
+        slug = slug.replace(/[^a-z0-9\s-]/g, '').replace(/\s+/g, '-').replace(/-+/g, '-').trim('-');
+        document.getElementById('catSlug').value = slug;
+    }
+
+    function pickIcon(icon) {
+        document.getElementById('iconInput').value = icon;
+        document.getElementById('iconPreview').textContent = icon;
+    }
+</script>

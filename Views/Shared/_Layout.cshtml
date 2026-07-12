@@ -8,6 +8,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
     <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/chatbot.css" asp-append-version="true" />
 </head>
 <body>
     @{
@@ -45,6 +46,15 @@
                         <a asp-controller="Products" asp-action="Index" class="nav-item @(ViewContext.RouteData.Values["controller"]?.ToString() == "Products" ? "active" : "")">
                             <span class="nav-icon">📦</span> Sản phẩm
                         </a>
+                        @if (isAdmin)
+                        {
+                            <a asp-controller="Categories" asp-action="Index" class="nav-item @(ViewContext.RouteData.Values["controller"]?.ToString() == "Categories" ? "active" : "")">
+                                <span class="nav-icon">🗂️</span> Danh mục
+                            </a>
+                            <a asp-controller="Brands" asp-action="Index" class="nav-item @(ViewContext.RouteData.Values["controller"]?.ToString() == "Brands" ? "active" : "")">
+                                <span class="nav-icon">🏷️</span> Thương hiệu
+                            </a>
+                        }
                         <a asp-controller="Orders" asp-action="Index" class="nav-item @(ViewContext.RouteData.Values["controller"]?.ToString() == "Orders" ? "active" : "")">
                             <span class="nav-icon">🛒</span> Đơn hàng
                         </a>
@@ -94,50 +104,91 @@
     }
     else if (isAuth && isCustomer)
     {
-        <!-- Customer Store Layout -->
+        <!-- Customer Store Layout – DMX Style -->
         <div class="store-layout">
-            <header class="store-header">
-                <div class="header-inner">
-                    <a asp-controller="Store" asp-action="Index" class="store-logo">
-                        <span>⚡</span> ĐiệnMáy Pro
+            <!-- Top Header -->
+            <header class="dmx-header">
+                <div class="dmx-header-inner">
+                    <!-- Logo -->
+                    <a asp-controller="Store" asp-action="Index" class="dmx-logo">
+                        <span class="dmx-logo-icon">⚡</span>
+                        <span class="dmx-logo-text">ĐiệnMáy<strong>Pro</strong></span>
                     </a>
-                    <nav class="store-nav">
-                        <a asp-controller="Store" asp-action="Index" class="store-nav-link">Cửa hàng</a>
-                        <a asp-controller="Store" asp-action="MyOrders" class="store-nav-link">Đơn của tôi</a>
-                    </nav>
-                    <div class="header-right">
+
+                    <!-- Search bar -->
+                    <form asp-controller="Store" asp-action="Index" method="get" class="dmx-search-form">
+                        <input type="text" name="search" placeholder="Tìm kiếm điện thoại, laptop, TV..."
+                               class="dmx-search-input" autocomplete="off" />
+                        <button type="submit" class="dmx-search-btn">🔍 Tìm</button>
+                    </form>
+
+                    <!-- Right actions -->
+                    <div class="dmx-header-right">
                         @if (TempData["Success"] != null)
                         {
-                            <div class="alert alert-success small">@TempData["Success"]</div>
+                            <div class="alert alert-success small" style="font-size:12px;padding:4px 10px;">@TempData["Success"]</div>
                         }
-                        <a asp-controller="Store" asp-action="Cart" class="cart-btn">
-                            🛒 <span id="cart-count">@ViewBag.CartCount</span>
+                        <!-- Cart -->
+                        <a asp-controller="Store" asp-action="Cart" class="dmx-header-btn">
+                            <span class="dmx-header-btn-icon">🛒</span>
+                            <span class="dmx-header-btn-label">Giỏ hàng</span>
+                            @if ((int)(ViewBag.CartCount ?? 0) > 0)
+                            {
+                                <span class="dmx-cart-badge">@ViewBag.CartCount</span>
+                            }
                         </a>
-                        <div class="user-dropdown">
-                            <div class="user-avatar small">@avatar</div>
-                            <span class="user-name-sm">@userName</span>
-                            <form asp-controller="Account" asp-action="Logout" method="post" style="display:inline">
-                                @Html.AntiForgeryToken()
-                                <button type="submit" class="btn-logout-sm">Đăng xuất</button>
-                            </form>
+                        <!-- Orders -->
+                        <a asp-controller="Store" asp-action="MyOrders" class="dmx-header-btn">
+                            <span class="dmx-header-btn-icon">📋</span>
+                            <span class="dmx-header-btn-label">Đơn hàng</span>
+                        </a>
+                        <!-- User -->
+                        <div class="dmx-user-menu">
+                            <button class="dmx-header-btn" onclick="this.parentElement.classList.toggle('open')">
+                                <div class="user-avatar small">@avatar</div>
+                                <span class="dmx-header-btn-label">@userName</span>
+                            </button>
+                            <div class="dmx-user-dropdown">
+                                <div class="dmx-dropdown-name">@userName</div>
+                                <form asp-controller="Account" asp-action="Logout" method="post">
+                                    @Html.AntiForgeryToken()
+                                    <button type="submit" class="dmx-dropdown-logout">⏏ Đăng xuất</button>
+                                </form>
+                            </div>
                         </div>
                     </div>
                 </div>
             </header>
+
             <main class="store-main">
                 @RenderBody()
             </main>
-            <footer class="store-footer">
-                <div>© 2024 ĐiệnMáy Pro – Hệ thống quản lý điện máy</div>
+
+            <footer class="dmx-footer">
+                <div class="dmx-footer-inner">
+                    <div>
+                        <div class="dmx-footer-logo">⚡ ĐiệnMáy Pro</div>
+                        <div style="font-size:12px;color:var(--muted);">Hàng chính hãng – Giá tốt nhất</div>
+                    </div>
+                    <div style="font-size:12px;color:var(--muted);">© 2024 ĐiệnMáy Pro. All rights reserved.</div>
+                </div>
             </footer>
         </div>
+
+        <!-- ══ CHATBOT WIDGET (Customer) ══ -->
+        @await Html.PartialAsync("_ChatbotWidget")
     }
     else
     {
         @RenderBody()
+
+        <!-- ══ CHATBOT WIDGET (Guest) ══ -->
+        @await Html.PartialAsync("_ChatbotWidget")
     }
 
+    <script src="~/lib/jquery/dist/jquery.min.js"></script>
     <script src="~/js/site.js" asp-append-version="true"></script>
+    <script src="~/js/chatbot.js" asp-append-version="true"></script>
     @await RenderSectionAsync("Scripts", required: false)
 </body>
 </html>

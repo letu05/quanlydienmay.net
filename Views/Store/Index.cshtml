@@ -1,101 +1,288 @@
-@model IEnumerable<ProductViewModel>
+@model StoreIndexViewModel
 @{
     ViewData["Title"] = "Cửa hàng điện máy";
 }
 
-<!-- Hero -->
-<div style="text-align:center; padding:40px 0 32px; margin-bottom:8px;">
-    <div style="font-size:13px; color:var(--muted); margin-bottom:8px; letter-spacing:1px; text-transform:uppercase;">⚡ ĐiệnMáy Pro</div>
-    <h1 style="font-size:32px; font-weight:800; color:var(--text); margin-bottom:8px;">Điện máy chất lượng cao</h1>
-    <p style="color:var(--muted); font-size:15px;">Hàng chính hãng, giá tốt nhất thị trường</p>
-</div>
-
-<!-- Search & Filter -->
-<form method="get" style="display:flex; gap:10px; margin-bottom:24px; flex-wrap:wrap;">
-    <div class="search-input" style="flex:1; min-width:250px;">
-        <span class="search-icon">🔍</span>
-        <input type="text" name="search" value="@ViewBag.SearchTerm" class="form-control" style="padding:10px 12px 10px 34px;" placeholder="Tìm kiếm sản phẩm..." />
-    </div>
-    <div class="filter-tabs">
-        @foreach (var cat in (List<string>)ViewBag.Categories)
-        {
-            <a href="?category=@cat&search=@ViewBag.SearchTerm"
-               class="filter-tab @((string)ViewBag.Category == cat ? "active" : "")">@cat</a>
-        }
-    </div>
-    <button type="submit" class="btn btn-primary">Tìm kiếm</button>
-</form>
-
-<!-- Product Grid -->
-@if (!Model.Any())
+@* ── Promotion Banners ────────────────────────────────────────────── *@
+@if (Model.Promotions.Any())
 {
-    <div style="text-align:center; padding:60px; color:var(--muted);">
-        <div style="font-size:48px; margin-bottom:12px;">🔍</div>
-        <div style="font-size:16px;">Không tìm thấy sản phẩm nào</div>
-    </div>
-}
-else
-{
-    <div class="product-grid">
-        @foreach (var p in Model)
+    <div class="dmx-promo-strip">
+        @foreach (var promo in Model.Promotions)
         {
-            <div class="product-card">
-                <a asp-action="Detail" asp-route-id="@p.Id" style="display:block;">
-                    @if (!string.IsNullOrEmpty(p.ImageUrl))
-                    {
-                        <img src="@p.ImageUrl" class="product-img" alt="@p.Name" loading="lazy" />
-                    }
+            <div class="dmx-promo-item">
+                <span class="dmx-promo-icon">🏷️</span>
+                <div>
+                    <div class="dmx-promo-code">@promo.Code</div>
+                    <div class="dmx-promo-desc">@promo.Description</div>
+                </div>
+                <div class="dmx-promo-value">
+                    @if (promo.DiscountType == "percent")
+                    { <span>-@((int)promo.DiscountValue)%</span> }
                     else
-                    {
-                        <div class="product-img-placeholder">📦</div>
-                    }
-                </a>
-                <div class="product-body">
-                    <div class="product-category">@p.Category</div>
-                    <a asp-action="Detail" asp-route-id="@p.Id">
-                        <div class="product-name">@p.Name</div>
-                    </a>
-                    @if (p.IsFeatured)
-                    {
-                        <div class="featured-badge">⭐ Nổi bật</div>
-                    }
-                    <div class="product-price-row">
-                        <span class="product-price">@p.Price.ToString("N0")₫</span>
-                        @if (p.OriginalPrice.HasValue)
-                        {
-                            <span class="product-original">@p.OriginalPrice.Value.ToString("N0")₫</span>
-                            <span class="badge badge-cancelled" style="font-size:10px; padding:1px 6px;">
-                                -@(((int)((1 - (double)p.Price / (double)p.OriginalPrice.Value) * 100)))%
-                            </span>
-                        }
-                    </div>
-                    <div class="product-meta">
-                        <span class="product-rating">⭐ @p.Rating</span>
-                        <span>Đã bán: @p.Sold</span>
-                        @if (p.Stock < 5 && p.Stock > 0)
-                        {
-                            <span style="color:var(--warning);">Còn @p.Stock</span>
-                        }
-                    </div>
-                    <div class="product-footer">
-                        @if (p.Stock > 0)
-                        {
-                            <form asp-action="AddToCart" method="post">
-                                @Html.AntiForgeryToken()
-                                <input type="hidden" name="productId" value="@p.Id" />
-                                <input type="hidden" name="qty" value="1" />
-                                <button type="submit" class="btn btn-primary w-100" style="justify-content:center;">
-                                    🛒 Thêm vào giỏ
-                                </button>
-                            </form>
-                        }
-                        else
-                        {
-                            <div class="out-of-stock" style="text-align:center; padding:9px;">Hết hàng</div>
-                        }
-                    </div>
+                    { <span>-@promo.DiscountValue.ToString("N0")₫</span> }
                 </div>
             </div>
         }
     </div>
 }
+
+@* ── Category Quick-Nav ───────────────────────────────────────────── *@
+<div class="dmx-cat-grid">
+    @foreach (var cat in Model.Categories)
+    {
+        var isActive = Model.SelectedCategory == cat.Name;
+        <a href="?category=@cat.Name&brandId=@Model.SelectedBrandId&minPrice=@Model.MinPrice&maxPrice=@Model.MaxPrice"
+           class="dmx-cat-item @(isActive ? "active" : "")">
+            <span class="dmx-cat-icon">@cat.Icon</span>
+            <span class="dmx-cat-name">@cat.Name</span>
+            @if (cat.ProductCount > 0 && cat.Name != "Tất cả")
+            {
+                <span class="dmx-cat-count">@cat.ProductCount</span>
+            }
+        </a>
+    }
+</div>
+
+@* ── Brand Strip ──────────────────────────────────────────────────── *@
+@if (Model.Brands.Any())
+{
+    <div class="dmx-brand-strip">
+        <div class="dmx-brand-label">Thương hiệu</div>
+        <div class="dmx-brand-list">
+            <a href="?category=@Model.SelectedCategory&minPrice=@Model.MinPrice&maxPrice=@Model.MaxPrice"
+               class="dmx-brand-btn @(!Model.SelectedBrandId.HasValue ? "active" : "")">Tất cả</a>
+            @foreach (var b in Model.Brands)
+            {
+                <a href="?category=@Model.SelectedCategory&brandId=@b.Id&minPrice=@Model.MinPrice&maxPrice=@Model.MaxPrice"
+                   class="dmx-brand-btn @(Model.SelectedBrandId == b.Id ? "active" : "")"
+                   title="@b.Name (@b.ProductCount SP)">
+                    @b.Name
+                </a>
+            }
+        </div>
+    </div>
+}
+
+@* ── Main: Sidebar + Grid ─────────────────────────────────────────── *@
+<div class="dmx-shop-layout">
+
+    @* ── Sidebar Filter ──── *@
+    <aside class="dmx-sidebar">
+        <form method="get" id="filterForm">
+            <input type="hidden" name="category" value="@Model.SelectedCategory" />
+
+            <div class="dmx-sidebar-section">
+                <div class="dmx-sidebar-title">🔍 Tìm kiếm</div>
+                <div class="search-input">
+                    <span class="search-icon">🔍</span>
+                    <input type="text" name="search" value="@Model.SearchTerm" class="form-control"
+                           style="padding-left:32px;" placeholder="Tên sản phẩm..." />
+                </div>
+            </div>
+
+            @* Brand checkboxes *@
+            @if (Model.Brands.Any())
+            {
+                <div class="dmx-sidebar-section">
+                    <div class="dmx-sidebar-title">🏷️ Thương hiệu</div>
+                    @foreach (var b in Model.Brands)
+                    {
+                        <label class="dmx-checkbox">
+                            <input type="radio" name="brandId" value="@b.Id"
+                                   @(Model.SelectedBrandId == b.Id ? "checked" : "") />
+                            <span>@b.Name</span>
+                            <span class="dmx-check-count">@b.ProductCount</span>
+                        </label>
+                    }
+                    @if (Model.SelectedBrandId.HasValue)
+                    {
+                        <a href="?category=@Model.SelectedCategory&search=@Model.SearchTerm&minPrice=@Model.MinPrice&maxPrice=@Model.MaxPrice"
+                           class="dmx-clear-link">✕ Bỏ chọn thương hiệu</a>
+                    }
+                </div>
+            }
+
+            @* Price range *@
+            <div class="dmx-sidebar-section">
+                <div class="dmx-sidebar-title" style="display:flex;justify-content:space-between;">
+                    <span>💰 Khoảng giá</span>
+                    <button type="button" id="resetPrice" class="dmx-clear-link" style="border:none;cursor:pointer;background:none;">Đặt lại</button>
+                </div>
+
+                <div style="position:relative; height:6px; margin:18px 8px 14px;" id="rangeTrack">
+                    <div id="rangeBar" style="position:absolute;height:100%;background:var(--dmx-blue);border-radius:3px;pointer-events:none;"></div>
+                    <input type="range" id="sliderMin" name="minPrice" min="0" max="@((long)Model.AbsMax)" step="500000"
+                           value="@((long)Model.MinPrice)" class="price-thumb"
+                           style="position:absolute;width:100%;background:transparent;height:100%;margin:0;appearance:none;" />
+                    <input type="range" id="sliderMax" name="maxPrice" min="0" max="@((long)Model.AbsMax)" step="500000"
+                           value="@((long)Model.MaxPrice)" class="price-thumb"
+                           style="position:absolute;width:100%;background:transparent;height:100%;margin:0;appearance:none;" />
+                </div>
+                <div style="display:flex;justify-content:space-between;font-size:12px;margin-top:6px;">
+                    <span id="lblMin" style="color:var(--dmx-blue);font-weight:700;">@Model.MinPrice.ToString("N0")₫</span>
+                    <span id="lblMax" style="color:var(--dmx-blue);font-weight:700;">@Model.MaxPrice.ToString("N0")₫</span>
+                </div>
+            </div>
+
+            <button type="submit" class="btn btn-primary w-100" style="justify-content:center;margin-top:8px;">
+                Áp dụng bộ lọc
+            </button>
+        </form>
+    </aside>
+
+    @* ── Product Area ──── *@
+    <div class="dmx-product-area">
+        @* Result info *@
+        <div class="dmx-result-bar">
+            <span>Tìm thấy <strong>@Model.TotalCount</strong> sản phẩm</span>
+            <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+                @if (Model.SelectedCategory != "Tất cả")
+                { <span class="dmx-active-filter">@Model.SelectedCategory <a href="?">✕</a></span> }
+                @if (Model.SelectedBrandId.HasValue)
+                { <span class="dmx-active-filter">@(Model.Brands.FirstOrDefault(b => b.Id == Model.SelectedBrandId)?.Name) <a href="?category=@Model.SelectedCategory&search=@Model.SearchTerm">✕</a></span> }
+                @if (!string.IsNullOrEmpty(Model.SearchTerm))
+                { <span class="dmx-active-filter">\"@Model.SearchTerm\" <a href="?category=@Model.SelectedCategory">✕</a></span> }
+            </div>
+        </div>
+
+        @if (!Model.Products.Any())
+        {
+            <div class="dmx-empty">
+                <div style="font-size:56px;margin-bottom:12px;">🔍</div>
+                <div style="font-size:16px;font-weight:600;margin-bottom:6px;">Không tìm thấy sản phẩm</div>
+                <div style="font-size:13px;color:var(--muted);margin-bottom:16px;">Thử thay đổi bộ lọc hoặc từ khóa tìm kiếm</div>
+                <a href="/Store" class="btn btn-outline">Xem tất cả sản phẩm</a>
+            </div>
+        }
+        else
+        {
+            <div class="dmx-product-grid">
+                @foreach (var p in Model.Products)
+                {
+                    <div class="dmx-card">
+                        @* Badges *@
+                        <div class="dmx-card-badges">
+                            @if (p.IsFeatured) { <span class="dmx-badge dmx-badge-hot">HOT</span> }
+                            @if (p.DiscountPercent > 0) { <span class="dmx-badge dmx-badge-sale">-@p.DiscountPercent%</span> }
+                        </div>
+
+                        @* Wishlist button *@
+                        <form asp-action="ToggleWishlist" method="post" class="dmx-wishlist-form">
+                            @Html.AntiForgeryToken()
+                            <input type="hidden" name="productId" value="@p.Id" />
+                            <input type="hidden" name="returnUrl" value="@Context.Request.Path@Context.Request.QueryString" />
+                            <button type="submit" class="dmx-wishlist-btn @(p.IsWishlisted ? "active" : "")"
+                                    title="@(p.IsWishlisted ? "Bỏ yêu thích" : "Yêu thích")">
+                                @(p.IsWishlisted ? "❤️" : "🤍")
+                            </button>
+                        </form>
+
+                        @* Image *@
+                        <a asp-action="Detail" asp-route-id="@p.Id" class="dmx-card-img-wrap">
+                            @if (!string.IsNullOrEmpty(p.ImageUrl))
+                            {
+                                <img src="@p.ImageUrl" class="dmx-card-img" alt="@p.Name" loading="lazy" />
+                            }
+                            else
+                            {
+                                <div class="dmx-card-img-placeholder">📦</div>
+                            }
+                        </a>
+
+                        <div class="dmx-card-body">
+                            @* Brand *@
+                            @if (!string.IsNullOrEmpty(p.BrandName))
+                            {
+                                <div class="dmx-card-brand">@p.BrandName</div>
+                            }
+                            else
+                            {
+                                <div class="dmx-card-brand">@p.Category</div>
+                            }
+
+                            @* Name *@
+                            <a asp-action="Detail" asp-route-id="@p.Id" class="dmx-card-name">@p.Name</a>
+
+                            @* Stars *@
+                            <div class="dmx-card-stars">
+                                @for (int i = 1; i <= 5; i++)
+                                {
+                                    <span class="@(i <= (int)Math.Round(p.Rating) ? "star-fill" : "star-empty")">★</span>
+                                }
+                                <span class="dmx-card-review-count">(@p.ReviewCount)</span>
+                            </div>
+
+                            @* Price *@
+                            <div class="dmx-card-price-row">
+                                <span class="dmx-card-price">@p.Price.ToString("N0")₫</span>
+                                @if (p.OriginalPrice.HasValue)
+                                {
+                                    <span class="dmx-card-original">@p.OriginalPrice.Value.ToString("N0")₫</span>
+                                }
+                            </div>
+
+                            @* Stock *@
+                            @if (p.Stock < 5 && p.Stock > 0)
+                            {
+                                <div style="font-size:11px;color:var(--warning);margin-bottom:8px;">⚠️ Chỉ còn @p.Stock sản phẩm</div>
+                            }
+
+                            @* Add to cart *@
+                            @if (p.Stock > 0)
+                            {
+                                <form asp-action="AddToCart" method="post">
+                                    @Html.AntiForgeryToken()
+                                    <input type="hidden" name="productId" value="@p.Id" />
+                                    <input type="hidden" name="qty" value="1" />
+                                    <button type="submit" class="dmx-add-btn">🛒 Thêm vào giỏ</button>
+                                </form>
+                            }
+                            else
+                            {
+                                <div class="dmx-out-of-stock">Hết hàng</div>
+                            }
+                        </div>
+                    </div>
+                }
+            </div>
+        }
+    </div>
+</div>
+
+@* ── Slider JS ────────────────────────────────────────────────────── *@
+<style>
+    .price-thumb { -webkit-appearance: none; appearance: none; pointer-events: none; }
+    .price-thumb::-webkit-slider-thumb {
+        -webkit-appearance: none; width: 16px; height: 16px; border-radius: 50%;
+        background: var(--dmx-blue); border: 2px solid #fff;
+        box-shadow: 0 1px 4px rgba(0,0,0,.4); cursor: pointer; pointer-events: auto;
+    }
+    .price-thumb::-moz-range-thumb {
+        width: 16px; height: 16px; border-radius: 50%;
+        background: var(--dmx-blue); border: 2px solid #fff; cursor: pointer; pointer-events: auto;
+    }
+    #rangeTrack { background: var(--border); border-radius: 3px; }
+</style>
+<script>
+    (function () {
+        const sMin = document.getElementById('sliderMin');
+        const sMax = document.getElementById('sliderMax');
+        const bar = document.getElementById('rangeBar');
+        const lblMin = document.getElementById('lblMin');
+        const lblMax = document.getElementById('lblMax');
+        const absMax = @((long)Model.AbsMax);
+        const fmt = v => Number(v).toLocaleString('vi-VN') + '₫';
+        function updateBar() {
+            const lo = Math.min(+sMin.value, +sMax.value);
+            const hi = Math.max(+sMin.value, +sMax.value);
+            bar.style.left = (lo / absMax * 100) + '%';
+            bar.style.width = ((hi - lo) / absMax * 100) + '%';
+            lblMin.textContent = fmt(lo);
+            lblMax.textContent = fmt(hi);
+        }
+        sMin.addEventListener('input', () => { if (+sMin.value > +sMax.value) sMin.value = sMax.value; updateBar(); });
+        sMax.addEventListener('input', () => { if (+sMax.value < +sMin.value) sMax.value = sMin.value; updateBar(); });
+        document.getElementById('resetPrice')?.addEventListener('click', () => { sMin.value = 0; sMax.value = absMax; updateBar(); });
+        updateBar();
+    })();
+</script>

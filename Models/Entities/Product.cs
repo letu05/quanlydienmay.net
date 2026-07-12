@@ -10,8 +10,15 @@ namespace QuanLyDienMay_MVC.Models.Entities
         [Required, MaxLength(200)]
         public string Name { get; set; } = "";
 
+        /// <summary>Danh mục (legacy string, vẫn giữ để không breaking)</summary>
         [Required, MaxLength(50)]
         public string Category { get; set; } = "";
+
+        /// <summary>FK → Category entity</summary>
+        public int? CategoryId { get; set; }
+
+        /// <summary>FK → Brand entity</summary>
+        public int? BrandId { get; set; }
 
         [Column(TypeName = "decimal(18,0)")]
         public decimal Price { get; set; }
@@ -36,6 +43,10 @@ namespace QuanLyDienMay_MVC.Models.Entities
         public int Sold { get; set; }
 
         // Navigation
+        public Category? CategoryNav { get; set; }
+        public Brand? Brand { get; set; }
         public ICollection<OrderItem> OrderItems { get; set; } = new List<OrderItem>();
+        public ICollection<ProductReview> Reviews { get; set; } = new List<ProductReview>();
+        public ICollection<Wishlist> WishlistItems { get; set; } = new List<Wishlist>();
     }
 }

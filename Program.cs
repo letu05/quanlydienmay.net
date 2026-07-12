@@ -6,6 +6,8 @@ var builder = WebApplication.CreateBuilder(args);
 
 // ── Services ───────────────────────────────────────────────────────
 builder.Services.AddControllersWithViews();
+builder.Services.AddHttpClient();
+builder.Services.AddScoped<QuanLyDienMay_MVC.Services.ChatbotService>();
 
 builder.Services.AddDbContext<AppDbContext>(options =>
     options.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnection")));

@@ -1,0 +1,71 @@
+@* ══════════════════════════════════════════════════════
+   _ChatbotWidget.cshtml — Floating AI Chat Widget
+   Hiển thị cho Customer và Guest
+   ══════════════════════════════════════════════════════ *@
+
+@inject Microsoft.AspNetCore.Antiforgery.IAntiforgery Antiforgery
+
+@{
+    var token = Antiforgery.GetAndStoreTokens(Context).RequestToken;
+}
+
+<!-- Hidden anti-forgery token for AJAX -->
+<input type="hidden" id="chatbot-csrf-token" value="@token" />
+
+<!-- ── Floating Toggle Button ─────────────────────────────── -->
+<button id="chatbot-toggle" title="Chat với AI tư vấn" aria-label="Mở chatbot tư vấn">
+    💬
+    <span id="chatbot-badge"></span>
+</button>
+
+<!-- ── Chat Window ────────────────────────────────────────── -->
+<div id="chatbot-window" role="dialog" aria-label="Cửa sổ chat AI" aria-hidden="true">
+
+    <!-- Header -->
+    <div id="chatbot-header">
+        <div class="chatbot-avatar">🤖</div>
+        <div class="chatbot-info">
+            <div class="chatbot-name">AI Tư Vấn — ĐiệnMáy Pro</div>
+            <div class="chatbot-status">
+                <span class="status-dot"></span>
+                Đang hoạt động • Powered by Gemini AI
+            </div>
+        </div>
+        <button id="chatbot-close-btn" aria-label="Đóng chat">✕</button>
+    </div>
+
+    <!-- Messages Area -->
+    <div id="chatbot-messages" role="log" aria-live="polite" aria-label="Lịch sử hội thoại">
+        <!-- Messages rendered by chatbot.js -->
+    </div>
+
+    <!-- Quick Suggestions -->
+    <div id="chatbot-suggestions">
+        <!-- Suggestion chips rendered by chatbot.js -->
+    </div>
+
+    <!-- Input Area -->
+    <div id="chatbot-input-area">
+        <textarea
+            id="chatbot-input"
+            placeholder="Hỏi về sản phẩm, giá cả, đặt hàng..."
+            rows="1"
+            maxlength="500"
+            aria-label="Nhập tin nhắn"
+            autocomplete="off"></textarea>
+        <button id="chatbot-send-btn" aria-label="Gửi tin nhắn" title="Gửi (Enter)">
+            ➤
+        </button>
+    </div>
+
+</div>
+
+<script>
+    // Lấy CSRF token cho AJAX requests
+    (function () {
+        var tokenEl = document.getElementById('chatbot-csrf-token');
+        if (tokenEl) {
+            window.__chatbotCsrfToken = tokenEl.value;
+        }
+    })();
+</script>

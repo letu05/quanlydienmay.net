@@ -1,81 +1,232 @@
-@model ProductViewModel
+@model StoreDetailViewModel
 @{
-    ViewData["Title"] = Model.Name;
-    var discount = Model.OriginalPrice.HasValue ? (int)((1 - (double)Model.Price / (double)Model.OriginalPrice.Value) * 100) : 0;
+    var p = Model.Product;
+    ViewData["Title"] = p.Name;
+    var avgRating = Model.AverageRating;
 }
 
-<div style="max-width:900px; margin:0 auto;">
-    <div style="margin-bottom:16px;">
-        <a asp-action="Index" style="color:var(--muted); font-size:13px;">← Quay lại cửa hàng</a>
-    </div>
+@* ── Breadcrumb ───────────────────────────────────────────────────── *@
+<nav class="dmx-breadcrumb">
+    <a asp-action="Index">🏪 Cửa hàng</a>
+    <span>›</span>
+    <a asp-action="Index" asp-route-category="@p.Category">@p.Category</a>
+    <span>›</span>
+    <span>@p.Name</span>
+</nav>
 
-    <div style="display:grid; grid-template-columns:1fr 1fr; gap:32px;">
-        <!-- Image -->
-        <div>
-            @if (!string.IsNullOrEmpty(Model.ImageUrl))
+@* ── Main Detail ──────────────────────────────────────────────────── *@
+<div class="dmx-detail-layout">
+
+    @* Left: Image *@
+    <div class="dmx-detail-img-col">
+        <div class="dmx-detail-img-wrap">
+            @if (!string.IsNullOrEmpty(p.ImageUrl))
             {
-                <img src="@Model.ImageUrl" style="width:100%; border-radius:16px; object-fit:cover; aspect-ratio:1;" alt="@Model.Name" />
+                <img id="mainImg" src="@p.ImageUrl" alt="@p.Name" class="dmx-detail-main-img" />
             }
             else
             {
-                <div style="width:100%; aspect-ratio:1; background:var(--bg3); border-radius:16px; display:flex; align-items:center; justify-content:center; font-size:80px;">📦</div>
+                <div class="dmx-detail-img-placeholder">📦</div>
+            }
+        </div>
+        <div class="dmx-detail-guarantees">
+            <div class="dmx-guarantee-item">🛡️ Bảo hành chính hãng</div>
+            <div class="dmx-guarantee-item">🚚 Giao toàn quốc</div>
+            <div class="dmx-guarantee-item">↩️ Đổi trả 30 ngày</div>
+            <div class="dmx-guarantee-item">✅ Hàng chính hãng</div>
+        </div>
+    </div>
+
+    @* Right: Info *@
+    <div class="dmx-detail-info-col">
+
+        @* Brand + Category *@
+        <div class="dmx-detail-meta-top">
+            @if (!string.IsNullOrEmpty(p.BrandName))
+            {
+                <span class="dmx-detail-brand-badge">@p.BrandName</span>
+            }
+            <span class="dmx-detail-cat-badge">@p.Category</span>
+            @if (p.IsFeatured) { <span class="dmx-badge dmx-badge-hot">HOT</span> }
+        </div>
+
+        @* Name *@
+        <h1 class="dmx-detail-name">@p.Name</h1>
+
+        @* Stars + reviews + sold *@
+        <div class="dmx-detail-rating-row">
+            <div class="dmx-stars-lg">
+                @for (int i = 1; i <= 5; i++)
+                {
+                    <span class="@(i <= (int)Math.Round(avgRating) ? "star-fill" : "star-empty")">★</span>
+                }
+            </div>
+            <span class="dmx-rating-num">@avgRating.ToString("F1")</span>
+            <span class="dmx-detail-divider">|</span>
+            <span class="dmx-detail-stat">@Model.ReviewCount đánh giá</span>
+            <span class="dmx-detail-divider">|</span>
+            <span class="dmx-detail-stat">Đã bán @p.Sold</span>
+        </div>
+
+        @* Price *@
+        <div class="dmx-detail-price-box">
+            <div class="dmx-detail-price">@p.Price.ToString("N0")₫</div>
+            @if (p.OriginalPrice.HasValue)
+            {
+                <div class="dmx-detail-original-row">
+                    <span class="dmx-detail-original">@p.OriginalPrice.Value.ToString("N0")₫</span>
+                    <span class="dmx-badge dmx-badge-sale" style="font-size:13px;padding:2px 10px;">-@p.DiscountPercent%</span>
+                    <span style="font-size:12px;color:var(--success);">Tiết kiệm @((p.OriginalPrice.Value - p.Price).ToString("N0"))₫</span>
+                </div>
             }
         </div>
 
-        <!-- Info -->
-        <div>
-            @if (Model.IsFeatured)
-            {
-                <div class="featured-badge" style="margin-bottom:12px;">⭐ Sản phẩm nổi bật</div>
-            }
-            <div style="font-size:13px; color:var(--muted); margin-bottom:6px;">@Model.Category</div>
-            <h1 style="font-size:22px; font-weight:700; color:var(--text); margin-bottom:16px; line-height:1.3;">@Model.Name</h1>
+        @* Stock indicator *@
+        <div class="dmx-detail-stock">
+            @if (p.Stock > 10)
+            { <span class="dmx-stock-ok">✅ Còn hàng (@p.Stock sản phẩm)</span> }
+            else if (p.Stock > 0)
+            { <span class="dmx-stock-low">⚠️ Sắp hết hàng (còn @p.Stock)</span> }
+            else
+            { <span class="dmx-stock-out">❌ Hết hàng</span> }
+        </div>
 
-            <div style="display:flex; align-items:baseline; gap:10px; margin-bottom:8px;">
-                <span style="font-size:28px; font-weight:800; color:var(--primary);">@Model.Price.ToString("N0")₫</span>
-                @if (Model.OriginalPrice.HasValue)
-                {
-                    <span style="font-size:16px; color:var(--muted); text-decoration:line-through;">@Model.OriginalPrice.Value.ToString("N0")₫</span>
-                    <span class="badge badge-cancelled">-@discount%</span>
-                }
-            </div>
-
-            <div style="display:flex; gap:16px; margin-bottom:20px; font-size:13px; color:var(--muted);">
-                <span>⭐ @Model.Rating đánh giá</span>
-                <span>Đã bán: @Model.Sold</span>
-                <span>Còn: <strong style="color:@(Model.Stock < 5 ? "var(--warning)" : "var(--success)")">@Model.Stock</strong></span>
-            </div>
-
-            @if (!string.IsNullOrEmpty(Model.Description))
-            {
-                <div style="padding:16px; background:var(--bg3); border-radius:12px; margin-bottom:20px;">
-                    <div style="font-size:12px; font-weight:600; color:var(--muted); margin-bottom:8px; text-transform:uppercase; letter-spacing:0.5px;">Mô tả sản phẩm</div>
-                    <div style="font-size:13.5px; color:var(--text2); line-height:1.6;">@Model.Description</div>
-                </div>
-            }
-
-            @if (Model.Stock > 0)
-            {
-                <form asp-action="AddToCart" method="post" style="display:flex; gap:10px;">
+        @* Actions *@
+        @if (p.Stock > 0)
+        {
+            <div class="dmx-detail-actions">
+                <form asp-action="AddToCart" method="post" style="flex:1;display:flex;gap:10px;">
                     @Html.AntiForgeryToken()
-                    <input type="hidden" name="productId" value="@Model.Id" />
-                    <input type="number" name="qty" value="1" min="1" max="@Model.Stock"
-                           class="form-control" style="width:80px; text-align:center;" />
-                    <button type="submit" class="btn btn-primary" style="flex:1; justify-content:center; padding:12px;">
-                        🛒 Thêm vào giỏ hàng
+                    <input type="hidden" name="productId" value="@p.Id" />
+                    <div class="dmx-qty-wrap">
+                        <input type="number" name="qty" value="1" min="1" max="@p.Stock"
+                               class="dmx-qty-input" />
+                    </div>
+                    <button type="submit" class="btn btn-primary dmx-buy-btn">
+                        🛒 Thêm vào giỏ
                     </button>
                 </form>
-            }
-            else
-            {
-                <div class="alert alert-error alert-block">Sản phẩm hiện đang hết hàng</div>
-            }
 
-            <div style="display:flex; gap:12px; margin-top:12px; font-size:12px; color:var(--muted);">
-                <span>🛡️ Bảo hành chính hãng</span>
-                <span>🚚 Giao hàng toàn quốc</span>
-                <span>↩️ Đổi trả 30 ngày</span>
+                <form asp-action="ToggleWishlist" method="post">
+                    @Html.AntiForgeryToken()
+                    <input type="hidden" name="productId" value="@p.Id" />
+                    <button type="submit" class="dmx-wish-btn-lg @(p.IsWishlisted ? "active" : "")"
+                            title="@(p.IsWishlisted ? "Bỏ yêu thích" : "Yêu thích")">
+                        @(p.IsWishlisted ? "❤️" : "🤍")
+                    </button>
+                </form>
             </div>
+        }
+        else
+        {
+            <div class="alert alert-error alert-block" style="margin-top:16px;">Sản phẩm hiện đang hết hàng</div>
+        }
+
+        @* SKU *@
+        <div style="font-size:12px;color:var(--muted);margin-top:12px;">
+            Mã SP: <code style="color:var(--dmx-blue);">@p.Sku</code>
         </div>
     </div>
 </div>
+
+@* ── Tabs: Mô tả | Đánh giá ──────────────────────────────────────── *@
+<div class="dmx-tabs" style="margin-top:32px;">
+    <button class="dmx-tab active" onclick="switchTab('desc', this)">📋 Mô tả sản phẩm</button>
+    <button class="dmx-tab" onclick="switchTab('review', this)">
+        ⭐ Đánh giá (@Model.ReviewCount)
+    </button>
+</div>
+
+@* Description *@
+<div id="tab-desc" class="dmx-tab-content">
+    @if (!string.IsNullOrEmpty(p.Description))
+    {
+        <div class="dmx-desc-box">@p.Description</div>
+    }
+    else
+    {
+        <div style="color:var(--muted);padding:24px;text-align:center;">Chưa có mô tả sản phẩm.</div>
+    }
+</div>
+
+@* Reviews *@
+<div id="tab-review" class="dmx-tab-content" style="display:none;">
+    @* Rating summary *@
+    <div class="dmx-review-summary">
+        <div class="dmx-review-avg">
+            <div class="dmx-review-big-num">@avgRating.ToString("F1")</div>
+            <div class="dmx-stars-lg" style="justify-content:center;">
+                @for (int i = 1; i <= 5; i++)
+                { <span class="@(i <= (int)Math.Round(avgRating) ? "star-fill" : "star-empty")">★</span> }
+            </div>
+            <div style="font-size:12px;color:var(--muted);">@Model.ReviewCount đánh giá</div>
+        </div>
+    </div>
+
+    @if (!Model.Reviews.Any())
+    {
+        <div style="color:var(--muted);padding:24px;text-align:center;">Chưa có đánh giá nào.</div>
+    }
+    else
+    {
+        <div class="dmx-review-list">
+            @foreach (var r in Model.Reviews)
+            {
+                <div class="dmx-review-item">
+                    <div class="dmx-review-header">
+                        <div class="dmx-reviewer-avatar">@(r.ReviewerName.Length > 0 ? r.ReviewerName[0].ToString().ToUpper() : "U")</div>
+                        <div>
+                            <div class="dmx-reviewer-name">@r.ReviewerName</div>
+                            <div class="dmx-review-date">@r.CreatedAt.ToString("dd/MM/yyyy")</div>
+                        </div>
+                        <div class="dmx-review-stars" style="margin-left:auto;">
+                            @for (int i = 1; i <= 5; i++)
+                            { <span class="@(i <= r.Rating ? "star-fill" : "star-empty")">★</span> }
+                        </div>
+                    </div>
+                    <div class="dmx-review-comment">@r.Comment</div>
+                </div>
+            }
+        </div>
+    }
+</div>
+
+@* ── Related Products ─────────────────────────────────────────────── *@
+@if (Model.RelatedProducts.Any())
+{
+    <div style="margin-top:40px;">
+        <div class="dmx-section-title">📦 Sản phẩm cùng danh mục</div>
+        <div class="dmx-related-grid">
+            @foreach (var r in Model.RelatedProducts)
+            {
+                <div class="dmx-card">
+                    <a asp-action="Detail" asp-route-id="@r.Id" class="dmx-card-img-wrap">
+                        @if (!string.IsNullOrEmpty(r.ImageUrl))
+                        { <img src="@r.ImageUrl" class="dmx-card-img" alt="@r.Name" loading="lazy" /> }
+                        else
+                        { <div class="dmx-card-img-placeholder">📦</div> }
+                    </a>
+                    <div class="dmx-card-body">
+                        @if (!string.IsNullOrEmpty(r.BrandName))
+                        { <div class="dmx-card-brand">@r.BrandName</div> }
+                        <a asp-action="Detail" asp-route-id="@r.Id" class="dmx-card-name">@r.Name</a>
+                        <div class="dmx-card-price-row">
+                            <span class="dmx-card-price">@r.Price.ToString("N0")₫</span>
+                            @if (r.OriginalPrice.HasValue)
+                            { <span class="dmx-card-original">@r.OriginalPrice.Value.ToString("N0")₫</span> }
+                        </div>
+                    </div>
+                </div>
+            }
+        </div>
+    </div>
+}
+
+<script>
+    function switchTab(id, btn) {
+        document.querySelectorAll('.dmx-tab-content').forEach(el => el.style.display = 'none');
+        document.querySelectorAll('.dmx-tab').forEach(el => el.classList.remove('active'));
+        document.getElementById('tab-' + id).style.display = 'block';
+        btn.classList.add('active');
+    }
+</script>
